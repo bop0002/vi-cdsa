@@ -1,0 +1,11 @@
+file,old_rows,new_rows,common_ids,added_ids,removed_ids,changed_label,changed_text_raw,changed_text_clean,changed_text_ml,changed_source,changed_split,same_prediction_inputs,same_file_bytes
+A_test.parquet,6288,6393,667,5726,5621,0,0,0,0,0,0,False,False
+A_test_balanced.parquet,1017,1119,39,1080,978,0,0,0,0,0,0,False,False
+A_train.parquet,30785,51150,18085,33065,12700,0,0,0,0,0,0,False,False
+A_train_balanced.parquet,18471,8952,4045,4907,14426,0,0,0,0,0,0,False,False
+A_val.parquet,6536,6393,724,5669,5812,0,0,0,0,0,0,False,False
+B_test.parquet,3121,6393,216,6177,2905,0,0,0,0,0,0,False,False
+B_test_balanced.parquet,816,1572,30,1542,786,0,0,0,0,0,0,False,False
+B_train.parquet,30785,51150,19403,31747,11382,0,0,0,0,0,0,False,False
+B_train_balanced.parquet,18471,12582,5559,7023,12912,0,0,0,0,0,0,False,False
+B_val.parquet,3152,6393,246,6147,2906,0,0,0,0,0,0,False,False
