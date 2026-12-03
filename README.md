@@ -65,16 +65,16 @@ vi-cdsa/
 
 ---
 
-## 3. Thông tin Bộ dữ liệu (`data/processed/full/`)
+## 3. Thông tin Bộ dữ liệu (`data/processed/`)
 
-Dữ liệu đã được xử lý sẵn và lưu dưới dạng `.parquet` với 2 biến thể cột văn bản chính: `text_ml` (cho TF-IDF) và `text_dl` (đã tách từ `_` bởi VnCoreNLP cho PhoBERT).
+Dữ liệu đã được xử lý sẵn và lưu dưới dạng `.parquet` với 2 biến thể cột văn bản chính: `text_ml` (cho TF-IDF) và `text_dl` (đã tách từ `_` bởi VnCoreNLP cho PhoBERT). Mỗi miền có cùng tổng quy mô (**63.936 mẫu**) nhưng giữ nguyên **tỷ lệ nhãn tự nhiên riêng của từng miền**:
 
-| Tập dữ liệu | Số lượng mẫu (Miền A = Miền B) | Negative (`0`) | Neutral (`1`) | Positive (`2`) | Độ dài TB (Miền A / B) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Train (80%)** | **63.610** | 15.769 (24.8%) | 5.251 (8.3%) | 42.590 (67.0%) | 33.5 từ / 64.8 từ |
-| **Validation (10%)** | **7.950** | 1.971 (24.8%) | 656 (8.3%) | 5.323 (67.0%) | 31.4 từ / 68.4 từ |
-| **Test (10%)** | **7.950** | 1.971 (24.8%) | 656 (8.3%) | 5.323 (67.0%) | 33.2 từ / 61.2 từ |
-| **Tổng mỗi miền** | **79.510** | **19.711** | **6.563** | **53.236** | — |
+| Tập dữ liệu | Miền | Tổng mẫu | Negative (`0`) | Neutral (`1`) | Positive (`2`) | Độ dài TB |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Train (80%)** | **A (Sách)** | **51.150** | 7.221 (14.1%) | 2.984 (5.8%) | 40.945 (80.0%) | 36.0 từ |
+| **Train (80%)** | **B (Nhà hàng)** | **51.150** | 12.940 (25.3%) | 4.194 (8.2%) | 34.016 (66.5%) | 65.0 từ |
+| **Val (10%)** | **A / B** | **6.393** | 902 / 1.617 | 373 / 524 | 5.118 / 4.252 | 36.8 / 68.6 từ |
+| **Test (10%)** | **A / B** | **6.393** | 902 / 1.617 | 373 / 524 | 5.118 / 4.252 | 35.8 / 61.3 từ |
 
 ---
 
@@ -108,9 +108,9 @@ cp .env.example .env
 ## 5. Hướng dẫn sử dụng
 
 ### Bước 1: Chuẩn bị & Tiền xử lý dữ liệu (Tùy chọn)
-Các file `.parquet` sạch đã được đóng gói sẵn trong `data/processed/full/` nên bạn có thể bỏ qua bước này để chạy mô hình ngay. Nếu muốn build lại từ dữ liệu thô:
+Các file `.parquet` sạch đã được đóng gói sẵn trong `data/processed/` nên bạn có thể bỏ qua bước này để chạy mô hình ngay. Nếu muốn build lại từ dữ liệu thô:
 ```bash
-python -m src.build_dataset --variant full
+python -m src.build_dataset
 ```
 
 ### Bước 2: Huấn luyện & Đánh giá PhoBERT (`vinai/phobert-base-v2`)
@@ -144,18 +144,18 @@ python -m pytest tests/
 
 | Kịch bản | Loại | Hàm Loss | Macro-F1 | Accuracy | F1 (Negative) | F1 (Neutral) | F1 (Positive) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **A $\to$ A** | In-domain | Cross-Entropy | 0.8047 | 90.50% | 0.9129 | 0.5546 | 0.9465 |
-| **A $\to$ A** | In-domain | **Focal Loss** | **0.8109** | 89.16% | 0.9122 | **0.5850** | 0.9355 |
-| **B $\to$ B** | In-domain | Cross-Entropy | 0.8536 | 93.23% | 0.9445 | 0.6529 | 0.9635 |
-| **B $\to$ B** | In-domain | **Focal Loss** | **0.8588** | 92.72% | 0.9431 | **0.6734** | 0.9601 |
-| **A $\to$ B** | Cross-domain | Cross-Entropy | 0.7869 | 91.12% | 0.9150 | 0.4953 | 0.9503 |
-| **A $\to$ B** | Cross-domain | **Focal Loss** | **0.8211** | 91.23% | 0.9126 | **0.5969** | 0.9538 |
-| **B $\to$ A** | Cross-domain | Cross-Entropy | **0.7679** | 87.26% | 0.8710 | **0.5042** | 0.9285 |
-| **B $\to$ A** | Cross-domain | Focal Loss | 0.7596 | 85.02% | 0.8714 | 0.4984 | 0.9091 |
+| **A $\to$ A** | In-domain | Cross-Entropy | **0.7915** | 92.60% | 0.8762 | **0.5349** | 0.9633 |
+| **A $\to$ A** | In-domain | **Focal Loss** | 0.7769 | 89.88% | 0.8719 | 0.5124 | 0.9463 |
+| **B $\to$ B** | In-domain | Cross-Entropy | 0.8493 | 93.16% | 0.9425 | 0.6412 | 0.9641 |
+| **B $\to$ B** | In-domain | **Focal Loss** | **0.8629** | 93.09% | 0.9445 | **0.6817** | 0.9627 |
+| **A $\to$ B** | Cross-domain | Cross-Entropy | 0.7541 | 89.69% | 0.8957 | 0.4239 | 0.9426 |
+| **A $\to$ B** | Cross-domain | **Focal Loss** | **0.8260** | 91.30% | 0.9167 | **0.6069** | 0.9544 |
+| **B $\to$ A** | Cross-domain | Cross-Entropy | **0.7425** | 89.36% | 0.8231 | **0.4596** | 0.9448 |
+| **B $\to$ A** | Cross-domain | Focal Loss | 0.7209 | 85.81% | 0.8235 | 0.4179 | 0.9214 |
 
 ### Các phát hiện chính:
-1. **Hiệu quả của Focal Loss:** Cải thiện rõ rệt khả năng nhận diện lớp thiểu số **Neutral**, đặc biệt tăng **+10.16%** điểm F1-Neutral ở kịch bản Cross-domain $A \to B$ (`0.4953` $\to$ `0.5969`).
-2. **Bất đối xứng chuyển miền (Domain Asymmetry):** Chiều $A \to B$ (Sách $\to$ Nhà hàng) chuyển giao rất tốt, trong khi chiều $B \to A$ (Nhà hàng $\to$ Sách) bị sụt giảm ~8.6%–9.9% do chênh lệch độ dài câu (65 từ vs 33 từ) và từ vựng xuất bản/vận chuyển đặc thù (*màng co, cấn gáy, bookmark, shipper*).
+1. **Hiệu quả của Focal Loss:** Cải thiện vượt bậc khả năng nhận diện lớp thiểu số **Neutral** ở kịch bản Cross-domain $A \to B$ (**+18.30%** F1-Neutral, từ `0.4239` $\to$ `0.6069`, kéo Macro-F1 từ `0.7541` lên `0.8260`) và $B \to B$ (`0.6412` $\to$ `0.6817`).
+2. **Bất đối xứng chuyển miền (Domain Asymmetry):** Chiều $A \to B$ (Sách $\to$ Nhà hàng) với Focal Loss đạt `0.8260` (vượt cả In-domain A), trong khi chiều $B \to A$ (Nhà hàng $\to$ Sách) bị sụt giảm ~10.7%–14.2% do chênh lệch độ dài câu (65 từ vs 36 từ) và từ vựng xuất bản/vận chuyển đặc thù (*màng co, cấn gáy, bookcare, shipper*).
 
 Chi tiết bảng phân tích lỗi và hình ảnh ma trận nhầm lẫn xem tại [`results/metrics/error_analysis.md`](results/metrics/error_analysis.md) và [`results/figures/phobert_confusion_matrices.png`](results/figures/phobert_confusion_matrices.png).
 
