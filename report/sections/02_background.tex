@@ -1,0 +1,62 @@
+\chapter{Cơ sở lý thuyết và Nghiên cứu liên quan}
+
+\section{Phân tích cảm xúc và dịch chuyển miền}
+
+Trong bài toán phân loại cảm xúc văn bản, mỗi tài liệu $x$ thuộc tập văn bản $\mathcal{X}$ được gán nhãn $y \in \mathcal{Y} = \{0, 1, 2\}$. Khi xét trong khuôn khổ học có giám sát truyền thống, dữ liệu huấn luyện và dữ liệu kiểm thử được giả định lấy mẫu độc lập từ cùng một phân bố xác suất đồng thời $P(X, Y)$. Giả định này thường bị vi phạm trong bài toán chuyển miền, nơi mô hình được huấn luyện trên miền nguồn $\mathcal{D}_S = (\mathcal{X}_S, P_S(X, Y))$ và đánh giá trên miền đích $\mathcal{D}_T = (\mathcal{X}_T, P_T(X, Y))$ với $P_S(X, Y) \neq P_T(X, Y)$~\cite{bendavid2010theory}.
+
+Sự khác biệt giữa hai miền biểu hiện qua hai khía cạnh chính. Thứ nhất là dịch chuyển phân bố đầu vào $P_S(X) \neq P_T(X)$, thể hiện ở sự thay đổi tần suất từ vựng, cấu trúc câu và độ dài bình luận giữa hai lĩnh vực. Thứ hai là dịch chuyển phân bố nhãn tiên nghiệm $P_S(Y) \neq P_T(Y)$ hoặc sự thay đổi trong cách một từ vựng ánh xạ sang cảm xúc ở từng ngữ cảnh, chẳng hạn một số tính từ mang nghĩa tích cực ở lĩnh vực ẩm thực nhưng hiếm gặp hoặc mang sắc thái khác trong lĩnh vực xuất bản sách~\cite{blitzer2007biographies}.
+
+\section{Biểu diễn TF-IDF và các mô hình phân loại tuyến tính}
+
+Phương pháp túi từ trọng số TF-IDF chuyển đổi mỗi văn bản $d$ thành một vector đặc trưng thưa $\mathbf{v}_d \in \mathbb{R}^{|V|}$ trên tập từ vựng $V$ thu được từ tập huấn luyện~\cite{salton1988term}. Trong cấu hình áp dụng biến đổi logarit tần suất từ, trọng số của mỗi $n$-gram $t$ trong văn bản $d$ thuộc tập huấn luyện $D$ được tính theo công thức:
+\begin{equation}
+  \mathrm{tf}_{\text{sub}}(t, d) =
+  \begin{cases}
+    1 + \ln f_{t, d}, & \text{nếu } f_{t, d} > 0, \\
+    0, & \text{ngược lại},
+  \end{cases}
+  \qquad
+  \mathrm{idf}(t, D) = \ln\left(\frac{1 + |D|}{1 + \mathrm{df}(t, D)}\right) + 1,
+\end{equation}
+trong đó $f_{t, d}$ là số lần xuất hiện của cụm từ $t$ trong văn bản $d$, còn $\mathrm{df}(t, D)$ là số lượng văn bản trong $D$ có chứa $t$. Giá trị cuối cùng $\mathrm{tfidf}(t, d, D) = \mathrm{tf}_{\text{sub}}(t, d) \cdot \mathrm{idf}(t, D)$ sau đó được chuẩn hóa theo chuẩn $L_2$ trên từng văn bản nhằm giảm ảnh hưởng của độ dài câu.
+
+Từ vector đặc trưng $\mathbf{x}_i \in \mathbb{R}^{|V|}$, mô hình Logistic Regression đa lớp ước lượng phân phối xác suất hậu nghiệm cho từng lớp $c \in \{0, 1, 2\}$ qua hàm Softmax:
+\begin{equation}
+  P(y = c \mid \mathbf{x}_i) = \frac{\exp(\mathbf{w}_c^\top \mathbf{x}_i + b_c)}{\sum_{k=0}^{2} \exp(\mathbf{w}_k^\top \mathbf{x}_i + b_k)},
+\end{equation}
+với $\mathbf{w}_c \in \mathbb{R}^{|V|}$ và $b_c \in \mathbb{R}$ là vector trọng số và hệ số chệch của lớp $c$. Các tham số được tối ưu bằng thuật toán L-BFGS nhằm cực tiểu hóa hàm tổn thất Cross-Entropy có điều chuẩn $L_2$ với hệ số phạt nghịch đảo $C$.
+
+Song song với Logistic Regression, mô hình LinearSVC giải bài toán phân loại tuyến tính biên lớn theo chiến lược một chọi tất cả trên dữ liệu nhiều chiều~\cite{fan2008liblinear}. Với mỗi bộ phân loại nhị phân tương ứng lớp $c$ và nhãn chuyển đổi $\tilde{y}_{i, c} \in \{-1, +1\}$, LinearSVC tìm cặp tham số $(\mathbf{w}_c, b_c)$ cực tiểu hóa hàm mục tiêu điều chuẩn kết hợp tổn thất Hinge bình phương:
+\begin{equation}
+  \min_{\mathbf{w}_c, b_c} \frac{1}{2} \|\mathbf{w}_c\|_2^2 + C \sum_{i=1}^{N} w_{\text{cls}}(\tilde{y}_{i,c}) \max\left(0, 1 - \tilde{y}_{i, c}(\mathbf{w}_c^\top \mathbf{x}_i + b_c)\right)^2,
+\end{equation}
+trong đó $w_{\text{cls}}$ là trọng số lớp được thiết lập bằng $1$ hoặc tỷ lệ nghịch tần suất lớp ở chế độ cân bằng. Khi dữ liệu văn bản có số chiều đặc trưng lớn tới hàng chục nghìn chiều, LinearSVC thường hội tụ nhanh và phân tách ranh giới tuyến tính ổn định.
+
+\section{Kiến trúc Transformer và mô hình PhoBERT}
+
+Khác với biểu diễn túi từ bỏ qua trật tự và ngữ cảnh xa, kiến trúc Transformer Encoder dựa hoàn toàn trên cơ chế tự chú ý nhiều đầu để tính biểu diễn phụ thuộc ngữ cảnh cho từng token~\cite{vaswani2017attention}. Từ ma trận biểu diễn đầu vào $\mathbf{H} \in \mathbb{R}^{L \times d}$ với độ dài chuỗi $L$ và số chiều ẩn $d$, mỗi đầu chú ý ánh xạ $\mathbf{H}$ thành các ma trận truy vấn $\mathbf{Q} = \mathbf{H}\mathbf{W}_Q$, khóa $\mathbf{K} = \mathbf{H}\mathbf{W}_K$ và giá trị $\mathbf{V} = \mathbf{H}\mathbf{W}_V$ với kích thước chiều $\mathbb{R}^{L \times d_k}$, sau đó tính đầu ra chú ý chuẩn hóa:
+\begin{equation}
+  \mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\right)\mathbf{V}.
+\end{equation}
+Việc ghép song song nhiều đầu chú ý và truyền qua mạng truyền thẳng từng vị trí kèm kết nối thặng dư giúp mô hình nắm bắt đồng thời các quan hệ cú pháp, phủ định và sắc thái đối lập trong câu.
+
+Mô hình ngôn ngữ tiền huấn luyện BERT~\cite{devlin2019bert} và phiên bản cải tiến RoBERTa~\cite{liu2019roberta} khai thác kiến trúc Transformer Encoder hai chiều thông qua bài toán mô hình hóa ngôn ngữ bị che trên kho ngữ liệu lớn. Kế thừa trực tiếp quy trình tối ưu hóa của RoBERTa, PhoBERT~\cite{nguyen2020phobert} ban đầu được tiền huấn luyện chuyên biệt trên kho văn bản tiếng Việt dung lượng 20 GB, còn phiên bản tiếp nối \texttt{vinai/phobert-base-v2} mở rộng thêm kho ngữ liệu tiếng Việt trong khi giữ nguyên cấu trúc Transformer cơ sở. Đặc trưng quan trọng của tiếng Việt là nhiều từ có nghĩa được cấu thành từ hai âm tiết trở lên, chẳng hạn các từ ghép chỉ khía cạnh đánh giá như đóng gói, nhân viên hay phục vụ. Vì vậy, PhoBERT yêu cầu văn bản đầu vào được tách từ ở cấp độ từ ghép bằng công cụ VnCoreNLP~\cite{vu2018vncorenlp} trước khi mã hóa bằng từ điển BPE, giúp đơn vị token phản ánh sát ngữ nghĩa từ vựng tiếng Việt hơn so với các mô hình đa ngôn ngữ tách rời từng âm tiết.
+
+Khi tinh chỉnh cho bài toán phân loại cảm xúc ba lớp, chuỗi token đã tách từ được đưa qua mô hình nền tảng \texttt{vinai/phobert-base-v2} với 12 tầng Encoder và kích thước ẩn $d = 768$. Vector biểu diễn tại vị trí token đầu câu $\mathbf{h}_{\text{CLS}} \in \mathbb{R}^{768}$ được trích xuất làm đại diện ngữ nghĩa toàn câu, truyền qua lớp Dropout với xác suất $p_{\text{drop}} = 0{,}2$ và tầng tuyến tính phân loại $\mathbf{W}_{\text{cls}} \in \mathbb{R}^{3 \times 768}$ để thu được vector logits $\mathbf{z} = \mathbf{W}_{\text{cls}} \, \mathrm{Dropout}(\mathbf{h}_{\text{CLS}}) + \mathbf{b}_{\text{cls}} \in \mathbb{R}^3$.
+
+\section{Hàm mất mát Focal Loss cho dữ liệu mất cân bằng}
+
+Trong dữ liệu đánh giá thực tế, phân bố nhãn thường lệch mạnh về lớp Tích cực trong khi lớp Trung tính chỉ chiếm một tỷ lệ nhỏ. Với hàm mất mát Cross-Entropy thông thường $\mathcal{L}_{\text{CE}}(p_t) = -\log(p_t)$, trong đó $p_t = P(y = y_{\text{true}} \mid x)$ là xác suất mô hình dự đoán cho nhãn thật, lượng lớn các mẫu Tích cực dễ phân loại dù có $p_t$ cao vẫn đóng góp tổng gradient tích lũy đáng kể, làm lu mờ tín hiệu học của lớp thiểu số.
+
+Để khắc phục hiện tượng này, Focal Loss~\cite{lin2017focal} bổ sung hệ số điều chế $(1 - p_t)^\gamma$ cùng trọng số lớp $\alpha_t$ vào biểu thức tổn thất:
+\begin{equation}
+  \mathcal{L}_{\text{FL}}(p_t) = -\alpha_t (1 - p_t)^\gamma \log(p_t),
+  \label{eq:focal_loss}
+\end{equation}
+trong đó $\gamma \ge 0$ là siêu tham số điều chỉnh mức độ tập trung vào các mẫu khó và $\alpha_t > 0$ là trọng số cân bằng gắn với từng lớp. Khi chọn $\gamma = 2{,}0$, một mẫu dễ được mô hình dự đoán đúng với xác suất $p_t = 0{,}95$ có hệ số điều chế $(1 - 0{,}95)^2 = 0{,}0025$, tức mức đóng góp vào gradient giảm đi 400 lần so với Cross-Entropy chuẩn. Ngược lại, một mẫu khó hoặc thuộc lớp thiểu số có $p_t = 0{,}20$ giữ lại hệ số $(1 - 0{,}20)^2 = 0{,}64$, buộc quá trình lan truyền ngược tập trung cập nhật trọng số cho các ranh giới phân loại còn nhiều nhầm lẫn.
+
+\section{Các nghiên cứu liên quan}
+
+Nghiên cứu phân tích cảm xúc chuyển miền được khởi xướng có hệ thống qua công trình của Blitzer và cộng sự~\cite{blitzer2007biographies} trên bốn miền đánh giá sản phẩm tiếng Anh gồm sách, đĩa DVD, điện tử và đồ gia dụng, chỉ ra rằng sự khác biệt về tập từ khóa mang sắc thái cảm xúc là nguyên nhân trực tiếp khiến bộ phân loại suy giảm độ chính xác khi chuyển miền. Trên cơ sở lý thuyết của Ben-David và cộng sự~\cite{bendavid2010theory}, sai số kỳ vọng trên miền đích bị chặn trên bởi sai số trên miền nguồn cộng với độ phân kỳ giữa hai phân bố đặc trưng, cho thấy biểu diễn văn bản có khả năng khái quát hóa ngữ nghĩa tốt sẽ giúp giảm thiểu độ sụt giảm hiệu năng.
+
+Trong bối cảnh tiếng Việt, các mô hình tuyến tính dựa trên TF-IDF như Logistic Regression và LinearSVC vẫn thường được sử dụng làm mốc cơ sở nhờ chi phí huấn luyện thấp và tốc độ suy luận nhanh. Khi các mô hình Transformer đơn ngữ tiếng Việt như PhoBERT~\cite{nguyen2020phobert} ra đời, nhiều thử nghiệm trên các bộ dữ liệu cảm xúc trong cùng một miền ghi nhận ưu thế rõ rệt nhờ khả năng xử lý từ ghép và ngữ cảnh phủ định. Tuy vậy, phần lớn các nghiên cứu trước đây đánh giá từng miền tách biệt hoặc thực hiện trên tập dữ liệu đã cắt tỉa cân bằng đều các lớp. Việc đối chiếu trực tiếp giữa các mô hình tuyến tính truyền thống và PhoBERT kết hợp Focal Loss trên phân bố tự nhiên có kiểm soát rò rỉ dữ liệu và chuẩn hóa nhãn vùng xám giữa hai miền thương mại điện tử và dịch vụ ăn uống là khoảng trống thực nghiệm mà đề tài này tập trung khảo sát.

@@ -1,0 +1,68 @@
+% !TEX program = pdflatex
+% Bao cao Bai tap lon Mon Hoc may - Overleaf (pdfLaTeX)
+
+\documentclass[12pt,a4paper]{report}
+
+% --- Ma hoa & Tieng Viet (Mac dinh pdfLaTeX cho Overleaf) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% --- Can le chuan bao cao A4 ---
+\usepackage[top=2.5cm,bottom=2.5cm,left=3.0cm,right=2.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Toan hoc & Thuat toan ---
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% --- Bang bieu & Hinh anh ---
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\graphicspath{{figures/}}
+
+% --- Màu sắc ---
+\usepackage[dvipsnames]{xcolor}
+
+% --- Trich dan & Sieu lien ket (hyperref luon nap cuoi preamble) ---
+\usepackage{cite}
+\usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+
+\begin{document}
+
+% Trang bia duoc de rieng de nguoi dung ghep PDF sau khi bien dich.
+
+% ==================== TOM TAT & MUC LUC ====================
+\pagenumbering{roman}
+
+\begin{abstract}
+Báo cáo trình bày nghiên cứu xây dựng và đánh giá hệ thống phân loại cảm xúc đánh giá tiếng Việt ba lớp (Tiêu cực, Trung tính, Tích cực) theo hướng chuyển miền giữa hai lĩnh vực có đặc thù ngôn ngữ khác biệt là đánh giá sách trên sàn thương mại điện tử Tiki và đánh giá nhà hàng trên nền tảng Foody. Trước hiện tượng nhiễu nhãn ở vùng đánh giá trung gian, nhóm triển khai quy trình gán lại nhãn theo nội dung cho 52.537 mẫu vùng xám; kiểm định chéo với kiểm toán D3 đạt độ đồng thuận 92,0\% ở miền sách và 82,0\% ở miền nhà hàng, còn kiểm định mù ba lớp của người chấm trên 100 mẫu vùng xám đạt tỷ lệ trùng khớp 79,0\% ($\kappa = 0{,}6685$) ở lượt chấm đầu và đạt 93,0\% ($\kappa = 0{,}8901$) sau vòng rà soát đối chiếu quy tắc. Bộ dữ liệu chuẩn hóa giữ nguyên phân bố tự nhiên với 63.936 mẫu mỗi miền, được chia theo nhóm sản phẩm và địa điểm nhằm tránh rò rỉ dữ liệu. Trên tập kiểm thử chung gồm 6.393 mẫu mỗi miền, báo cáo đối chiếu hai mô hình học máy tuyến tính dựa trên TF-IDF (Logistic Regression và LinearSVC) với mô hình ngôn ngữ tiền huấn luyện PhoBERT sử dụng hai hàm mất mát Cross-Entropy và Focal Loss. Kết quả thực nghiệm ghi nhận PhoBERT đạt Macro-F1 cao hơn các mô hình cơ sở từ 8,79 đến 16,90 điểm phần trăm trên cả bốn kịch bản cùng miền và khác miền, đạt mức cao nhất 0,8629 trên miền nhà hàng và 0,8260 khi chuyển từ miền sách sang miền nhà hàng nhờ Focal Loss. Nghiên cứu cũng ghi nhận hiện tượng bất đối xứng chuyển miền, trong đó chiều từ nhà hàng sang sách suy giảm đáng kể hơn chiều ngược lại do khác biệt độ dài câu và từ vựng chuyên ngành.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+% ==================== NOI DUNG CHINH ====================
+\pagenumbering{arabic}
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_methodology}
+\input{sections/04_experiments}
+\input{sections/05_error_analysis}
+\input{sections/06_conclusion}
+
+% ==================== TAI LIEU THAM KHAO ====================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

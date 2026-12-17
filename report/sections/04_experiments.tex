@@ -1,0 +1,241 @@
+\chapter{Thực nghiệm và Đánh giá}
+
+\section{Thiết lập thực nghiệm và độ đo đánh giá}
+
+Toàn bộ bốn mô hình gồm hai mô hình cơ sở TF-IDF (Logistic Regression, LinearSVC) và hai biến thể PhoBERT (Cross-Entropy, Focal Loss) đều được huấn luyện và đánh giá trên cùng một phiên bản dữ liệu tự nhiên tại commit \texttt{dfe212c}. Kiểm tra mã băm SHA-256 trên toàn bộ các tệp Train, Validation và Test ở cả hai miền cho kết quả trùng khớp hoàn toàn giữa hai nhánh thực nghiệm, bảo đảm tính công bằng khi đối chiếu. Mỗi mô hình huấn luyện trên miền nguồn $S \in \{\text{A}, \text{B}\}$ được kiểm thử trên hai tập Test gốc có quy mô 6.393 mẫu mỗi miền theo bốn kịch bản $\text{A} \to \text{A}$, $\text{B} \to \text{B}$ (cùng miền) và $\text{A} \to \text{B}$, $\text{B} \to \text{A}$ (khác miền).
+
+Do dữ liệu thực tế mất cân bằng lớp rõ rệt, nghiên cứu lấy Macro-F1 làm chỉ số đánh giá chính, kết hợp cùng Accuracy tổng thể và $F_1$ của từng lớp làm chỉ số bổ sung:
+\begin{equation}
+  \mathrm{F1}_c = \frac{2 \cdot \mathrm{Precision}_c \cdot \mathrm{Recall}_c}{\mathrm{Precision}_c + \mathrm{Recall}_c},
+  \qquad
+  \mathrm{Macro\text{-}F1} = \frac{1}{3} \sum_{c=0}^{2} \mathrm{F1}_c.
+\end{equation}
+Để định lượng mức độ suy giảm hiệu năng khi chuyển miền từ miền nguồn $S$ sang miền đích $T$ ($T \neq S$), chỉ số suy giảm hiệu năng được tính theo độ chênh lệch Macro-F1 giữa kịch bản cùng miền và kịch bản khác miền giữ nguyên mô hình huấn luyện:
+\begin{equation}
+  \Delta_{S \to T} = \mathrm{Macro\text{-}F1}(S \to S) - \mathrm{Macro\text{-}F1}(S \to T).
+\end{equation}
+Giá trị $\Delta_{S \to T}$ càng nhỏ (hoặc âm) cho thấy mô hình giữ được khả năng tổng quát hóa càng ổn định trước hiện tượng dịch chuyển miền.
+
+\section{Kết quả các mô hình học máy cơ sở}
+
+Ở nhánh học máy truyền thống, bộ biến đổi TF-IDF trích xuất đủ 20.000 đặc trưng từ tập Train của từng miền nguồn với thời gian vector hóa 6,32 giây ở Miền A và 14,26 giây ở Miền B. Kết quả tìm kiếm lưới siêu tham số trên tập Validation nguồn được ghi nhận trong Bảng~\ref{tab:baseline_val_search}. Ngoại trừ Logistic Regression trên Miền B chọn cấu hình không dùng trọng số lớp ($C = 10{,}0$, \texttt{class\_weight} = None) với Validation Macro-F1 đạt 0,7698, cả ba mô hình còn lại đều đạt điểm kiểm định cao nhất khi bật chế độ cân bằng trọng số lớp (\texttt{balanced}): Logistic Regression Miền A chọn $C = 1{,}0$ (0,6860), LinearSVC Miền A chọn $C = 0{,}1$ (0,6929) và LinearSVC Miền B chọn $C = 0{,}1$ (0,7762). Điều này phản ánh rằng trọng số lớp giúp các bộ phân loại tuyến tính cải thiện đáng kể khả năng nhận diện lớp Trung tính thiểu số ngay trong quá trình tìm siêu tham số, ngoại trừ trường hợp Logistic Regression trên Miền B có mức chênh lệch giữa cấu hình không trọng số (0,7698) và có trọng số (0,7692 tại $C=1{,}0$) rất sít sao.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả chọn siêu tham số và thời gian chạy của các mô hình cơ sở TF-IDF.}
+  \label{tab:baseline_val_search}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{Mô hình} & \textbf{Miền} & \textbf{Tham số chọn} & \textbf{Val Macro-F1} & \textbf{Fit (giây)} & \textbf{Dự đoán Test (Cùng / Khác miền, giây)} \\
+    \midrule
+    Logistic Regression & A & $C=1{,}0$, \texttt{balanced} & 0,6860 & 4,62 & 0,606 / 0,768 \\
+    LinearSVC           & A & $C=0{,}1$, \texttt{balanced} & 0,6929 & 1,22 & 0,607 / 0,935 \\
+    Logistic Regression & B & $C=10{,}0$, None             & 0,7698 & 6,20 & 0,833 / 0,560 \\
+    LinearSVC           & B & $C=0{,}1$, \texttt{balanced} & 0,7762 & 1,76 & 0,910 / 0,663 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Khi đánh giá trên hai tập kiểm thử gốc (Hình~\ref{fig:baseline_comp}), hai mô hình cơ sở đạt kết quả khá tương đồng ở các kịch bản cùng miền và $\text{A} \to \text{B}$. Cụ thể, LinearSVC đạt Macro-F1 cao hơn Logistic Regression ở kịch bản $\text{B} \to \text{B}$ (0,7750 so với 0,7580) và nhỉnh hơn nhẹ ở $\text{A} \to \text{A}$ (0,6881 so với 0,6853). Ngược lại, Logistic Regression giữ điểm Macro-F1 cao hơn một chút khi chuyển miền ở cả $\text{A} \to \text{B}$ (0,6877 so với 0,6811) và $\text{B} \to \text{A}$ (0,5735 so với 0,5688). Trên phương diện tốc độ, cả hai bộ phân loại tuyến tính chỉ mất từ 0,560 đến 0,935 giây để dự đoán toàn bộ 6.393 mẫu kiểm thử trên CPU.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{baseline_comparison_test.png}
+  \caption{So sánh Macro-F1 giữa Logistic Regression và LinearSVC trên tập kiểm thử gốc.}
+  \label{fig:baseline_comp}
+\end{figure}
+
+Để quan sát rõ hành vi phân loại của mô hình tuyến tính mạnh nhất, Hình~\ref{fig:baseline_cm} trình bày ma trận nhầm lẫn của LinearSVC trên bốn kịch bản. Có thể thấy ở kịch bản $\text{A} \to \text{A}$, lớp Tích cực và Tiêu cực được nhận diện khá tốt với F1 lần lượt đạt 0,9411 và 0,7804, nhưng lớp Trung tính chỉ đạt F1 bằng 0,3428 do nhầm lẫn mạnh sang cả hai lớp còn lại. Khi chuyển từ Miền B sang Miền A ($\text{B} \to \text{A}$), độ chính xác của lớp Tiêu cực và lớp Trung tính giảm rõ rệt: F1-Negative tụt từ 0,8864 ở $\text{B} \to \text{B}$ xuống còn 0,5722 và F1-Neutral tụt xuống chỉ còn 0,2713.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{baseline_svc_A_to_A.png}
+    \caption{LinearSVC: $\text{A} \to \text{A}$}
+    \label{fig:svc_aa}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{baseline_svc_B_to_B.png}
+    \caption{LinearSVC: $\text{B} \to \text{B}$}
+    \label{fig:svc_bb}
+  \end{subfigure}
+  \par\medskip
+  \begin{subfigure}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{baseline_svc_A_to_B.png}
+    \caption{LinearSVC: $\text{A} \to \text{B}$}
+    \label{fig:svc_ab}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{baseline_svc_B_to_A.png}
+    \caption{LinearSVC: $\text{B} \to \text{A}$}
+    \label{fig:svc_ba}
+  \end{subfigure}
+  \caption{Ma trận nhầm lẫn của mô hình cơ sở TF-IDF + LinearSVC trên bốn kịch bản.}
+  \label{fig:baseline_cm}
+\end{figure}
+
+\section{Kết quả mô hình PhoBERT và đánh giá Focal Loss}
+
+Quá trình huấn luyện bốn cấu hình PhoBERT trong 3 epoch trên GPU Tesla T4 được tổng hợp trong Bảng~\ref{tab:phobert_epochs}. Trên cả bốn cấu hình, giá trị mất mát huấn luyện giảm đều đặn sau từng epoch và điểm Validation Macro-F1 liên tục tăng để đạt giá trị cao nhất tại epoch thứ 3. Trong đó, cấu hình PhoBERT dùng Focal Loss đạt Validation Macro-F1 cao hơn Cross-Entropy trên cả hai miền nguồn: Miền A đạt 0,7716 so với 0,7625 và Miền B đạt 0,8462 so với 0,8392. Có thể lưu ý rằng giá trị Validation Loss bắt đầu nhích nhẹ tại epoch thứ 3 (chẳng hạn Miền A Cross-Entropy tăng từ 0,2163 lên 0,2457), cho thấy dừng tinh chỉnh ở 3 epoch là ngưỡng hợp lý để tránh hiện tượng quá khớp sâu hơn.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Diễn biến huấn luyện và kiểm định của PhoBERT qua 3 epoch.}
+  \label{tab:phobert_epochs}
+  \begin{tabular}{llccc}
+    \toprule
+    \textbf{Cấu hình PhoBERT} & \textbf{Epoch} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{Val Macro-F1} \\
+    \midrule
+    \multirow{3}{*}{Miền A -- Cross-Entropy}
+      & Epoch 1 & 0,2956 & 0,2300 & 0,7246 \\
+      & Epoch 2 & 0,1900 & 0,2163 & 0,7576 \\
+      & Epoch 3 & 0,1486 & 0,2457 & \textbf{0,7625} \\
+    \midrule
+    \multirow{3}{*}{Miền A -- Focal Loss}
+      & Epoch 1 & 0,0756 & 0,0563 & 0,7505 \\
+      & Epoch 2 & 0,0462 & 0,0633 & 0,7522 \\
+      & Epoch 3 & 0,0314 & 0,0799 & \textbf{0,7716} \\
+    \midrule
+    \multirow{3}{*}{Miền B -- Cross-Entropy}
+      & Epoch 1 & 0,3045 & 0,1996 & 0,8244 \\
+      & Epoch 2 & 0,1707 & 0,2123 & 0,8293 \\
+      & Epoch 3 & 0,1198 & 0,2363 & \textbf{0,8392} \\
+    \midrule
+    \multirow{3}{*}{Miền B -- Focal Loss}
+      & Epoch 1 & 0,0857 & 0,0609 & 0,7778 \\
+      & Epoch 2 & 0,0462 & 0,0566 & 0,8338 \\
+      & Epoch 3 & 0,0287 & 0,0766 & \textbf{0,8462} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Khi đánh giá trên các tập kiểm thử gốc, việc áp dụng Focal Loss mang lại sự cải thiện đáng kể tại Miền B và chiều chuyển miền từ Sách sang Nhà hàng. Ở kịch bản $\text{B} \to \text{B}$, Focal Loss nâng Macro-F1 từ 0,8493 lên 0,8629 và kéo F1 lớp Trung tính từ 0,6412 lên 0,6817 (tăng 4,05 điểm phần trăm). Đáng chú ý nhất là ở kịch bản khác miền $\text{A} \to \text{B}$, mô hình Cross-Entropy chỉ đạt F1-Neutral bằng 0,4239 và Macro-F1 bằng 0,7541, trong khi Focal Loss nâng F1-Neutral lên 0,6069 (tăng 18,30 điểm phần trăm) và đưa Macro-F1 đạt 0,8260.
+
+Ngược lại, trên hai kịch bản kiểm thử tại Miền A ($\text{A} \to \text{A}$ và $\text{B} \to \text{A}$), cấu hình Focal Loss có Macro-F1 thấp hơn Cross-Entropy khoảng 1,46 đến 2,16 điểm phần trăm (0,7769 so với 0,7915 ở $\text{A} \to \text{A}$; 0,7209 so với 0,7425 ở $\text{B} \to \text{A}$). Đối chiếu ma trận nhầm lẫn của PhoBERT Focal Loss tại Hình~\ref{fig:phobert_cm} với ma trận của bản Cross-Entropy giải thích trực tiếp hiện tượng này: do lớp Trung tính ở Miền A chỉ chiếm 5,8\% (373 mẫu test), trọng số lớp lớn trong Focal Loss giúp tăng số mẫu Trung tính đoán đúng ở $\text{A} \to \text{A}$ từ 199 lên 278 mẫu, nhưng đồng thời khiến mô hình dự đoán nhầm 355 mẫu Tích cực thành Trung tính (so với 115 mẫu ở bản Cross-Entropy), kéo giảm Precision của lớp Trung tính và làm giảm nhẹ Macro-F1 chung tại Miền A.
+
+Để đánh giá sâu hơn cơ chế đánh đổi giữa Precision và Recall dưới tác động của Focal Loss, Bảng~\ref{tab:phobert_pr_tradeoff} trình bày chi tiết Precision và Recall riêng cho lớp Trung tính cùng trung bình Macro trên cả bốn kịch bản. Tại $\text{A} \to \text{B}$, mô hình Cross-Entropy huấn luyện trên Miền A (80,1\% Tích cực) có xu hướng bảo thủ và bỏ sót khoảng 65,5\% mẫu Trung tính của Miền B (Recall lớp Trung tính chỉ đạt 0,3454 trong khi Recall lớp Tích cực lên tới 0,9889). Khi chuyển sang Focal Loss, mô hình giữ nguyên Precision lớp Trung tính (0,5448 so với 0,5485) nhưng tăng gấp đôi Recall lớp Trung tính lên 0,6851 (tăng 33,97 điểm phần trăm), đồng thời nâng Recall lớp Tiêu cực từ 0,8336 lên 0,8881, kéo Macro-Recall chung từ 0,7227 lên 0,8413. Tương tự tại $\text{B} \to \text{B}$, Focal Loss nâng Recall lớp Trung tính thêm 15,08 điểm phần trăm (từ 0,6565 lên 0,8073) và chỉ giảm 3,66 điểm phần trăm Precision (từ 0,6266 xuống 0,5900).
+
+Ngược lại, trên hai kịch bản kiểm thử tại Miền A nơi lớp Trung tính chỉ chiếm 5,8\%, việc đẩy mạnh Recall (lên 0,7453 ở $\text{A} \to \text{A}$ và 0,6890 ở $\text{B} \to \text{A}$) tạo ra lượng lớn dương tính giả từ lớp Tích cực chiếm 80,1\%, kéo Precision lớp Trung tính tụt xuống 0,3904 ở $\text{A} \to \text{A}$ và 0,2999 ở $\text{B} \to \text{A}$ (tức gần bảy trên mười dự đoán Trung tính bị nhầm). Kết quả này cho thấy mức độ hữu ích của Focal Loss phụ thuộc chặt chẽ vào phân bố tiên nghiệm của miền đích: hàm mất mát này phù hợp với miền có mức mất cân bằng vừa phải (Miền B), nhưng khi áp dụng sang miền cực kỳ lệch lớp (Miền A) cần kết hợp hiệu chỉnh ngưỡng quyết định hoặc giảm bớt trọng số lớp $\alpha_1$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Đánh đổi Precision và Recall của PhoBERT giữa Cross-Entropy và Focal Loss.}
+  \label{tab:phobert_pr_tradeoff}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{Kịch bản} & \textbf{Hàm mất mát} & \textbf{Neu Precision} & \textbf{Neu Recall} & \textbf{Macro-Precision} & \textbf{Macro-Recall} & \textbf{Macro-F1} \\
+    \midrule
+    $\text{A} \to \text{A}$ & Cross-Entropy & \textbf{0,5364} & 0,5335          & \textbf{0,7902} & 0,7928          & \textbf{0,7915} \\
+    $\text{A} \to \text{A}$ & Focal Loss    & 0,3904          & \textbf{0,7453} & 0,7429          & \textbf{0,8490} & 0,7769 \\
+    \midrule
+    $\text{B} \to \text{B}$ & Cross-Entropy & \textbf{0,6266} & 0,6565          & \textbf{0,8485} & 0,8504          & 0,8493 \\
+    $\text{B} \to \text{B}$ & Focal Loss    & 0,5900          & \textbf{0,8073} & 0,8428          & \textbf{0,8947} & \textbf{0,8629} \\
+    \midrule
+    $\text{A} \to \text{B}$ & Cross-Entropy & \textbf{0,5485} & 0,3454          & 0,8055          & 0,7227          & 0,7541 \\
+    $\text{A} \to \text{B}$ & Focal Loss    & 0,5448          & \textbf{0,6851} & \textbf{0,8168} & \textbf{0,8413} & \textbf{0,8260} \\
+    \midrule
+    $\text{B} \to \text{A}$ & Cross-Entropy & \textbf{0,4037} & 0,5335          & \textbf{0,7157} & 0,7778          & \textbf{0,7425} \\
+    $\text{B} \to \text{A}$ & Focal Loss    & 0,2999          & \textbf{0,6890} & 0,6849          & \textbf{0,8132} & 0,7209 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{phobert_confusion_matrices.png}
+  \caption{Ma trận nhầm lẫn của mô hình PhoBERT kết hợp Focal Loss trên bốn kịch bản.}
+  \label{fig:phobert_cm}
+\end{figure}
+
+\section{So sánh tổng hợp mô hình cơ sở và PhoBERT}
+
+Bảng~\ref{tab:all_models_results} và Hình~\ref{fig:final_comparison} đối chiếu toàn diện hiệu năng của cả bốn mô hình trên bốn kịch bản thực nghiệm. Kết quả cho thấy các biến thể PhoBERT đạt điểm cao hơn rõ rệt so với cả Logistic Regression và LinearSVC trên toàn bộ các độ đo chính ở mọi kịch bản.
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh hiệu năng của bốn mô hình trên tập kiểm thử gốc ($n = 6.393$ mẫu/miền).}
+  \label{tab:all_models_results}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lllccccc}
+    \toprule
+    \textbf{Kịch bản} & \textbf{Loại} & \textbf{Mô hình} & \textbf{Macro-F1} & \textbf{Accuracy (\%)} & \textbf{F1 Neg} & \textbf{F1 Neu} & \textbf{F1 Pos} \\
+    \midrule
+    \multirow{4}{*}{$\text{A} \to \text{A}$}
+      & \multirow{4}{*}{Cùng miền}
+        & TF-IDF + Logistic Regression & 0,6853 & 84,98 & 0,7657 & 0,3694 & 0,9209 \\
+      & & TF-IDF + LinearSVC           & 0,6881 & 88,32 & 0,7804 & 0,3428 & 0,9411 \\
+      & & PhoBERT (Cross-Entropy)      & \textbf{0,7915} & \textbf{92,60} & \textbf{0,8762} & \textbf{0,5349} & \textbf{0,9633} \\
+      & & PhoBERT (Focal Loss)         & \underline{0,7769} & \underline{89,88} & \underline{0,8719} & \underline{0,5124} & \underline{0,9463} \\
+    \midrule
+    \multirow{4}{*}{$\text{B} \to \text{B}$}
+      & \multirow{4}{*}{Cùng miền}
+        & TF-IDF + Logistic Regression & 0,7580 & 89,44 & 0,8900 & 0,4403 & 0,9437 \\
+      & & TF-IDF + LinearSVC           & 0,7750 & 89,07 & 0,8864 & 0,4963 & 0,9424 \\
+      & & PhoBERT (Cross-Entropy)      & \underline{0,8493} & \textbf{93,16} & \underline{0,9425} & \underline{0,6412} & \textbf{0,9641} \\
+      & & PhoBERT (Focal Loss)         & \textbf{0,8629} & \underline{93,09} & \textbf{0,9445} & \textbf{0,6817} & \underline{0,9627} \\
+    \midrule
+    \multirow{4}{*}{$\text{A} \to \text{B}$}
+      & \multirow{4}{*}{Khác miền}
+        & TF-IDF + Logistic Regression & 0,6877 & 81,39 & 0,7858 & 0,3877 & 0,8896 \\
+      & & TF-IDF + LinearSVC           & 0,6811 & 84,08 & 0,7942 & 0,3430 & 0,9063 \\
+      & & PhoBERT (Cross-Entropy)      & \underline{0,7541} & \underline{89,69} & \underline{0,8957} & \underline{0,4239} & \underline{0,9426} \\
+      & & PhoBERT (Focal Loss)         & \textbf{0,8260} & \textbf{91,30} & \textbf{0,9167} & \textbf{0,6069} & \textbf{0,9544} \\
+    \midrule
+    \multirow{4}{*}{$\text{B} \to \text{A}$}
+      & \multirow{4}{*}{Khác miền}
+        & TF-IDF + Logistic Regression & 0,5735 & 78,84 & 0,5915 & 0,2477 & 0,8812 \\
+      & & TF-IDF + LinearSVC           & 0,5688 & 76,33 & 0,5722 & 0,2713 & 0,8628 \\
+      & & PhoBERT (Cross-Entropy)      & \textbf{0,7425} & \textbf{89,36} & \underline{0,8231} & \textbf{0,4596} & \textbf{0,9448} \\
+      & & PhoBERT (Focal Loss)         & \underline{0,7209} & \underline{85,81} & \textbf{0,8235} & \underline{0,4179} & \underline{0,9214} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Xét theo mức chênh lệch Macro-F1 so với mô hình cơ sở tốt nhất ở từng kịch bản, PhoBERT vượt lên từ 8,79 đến 16,90 điểm phần trăm: tại $\text{A} \to \text{A}$ tăng từ 0,6881 lên 0,7915 ($+10{,}34$ điểm phần trăm), tại $\text{B} \to \text{B}$ tăng từ 0,7750 lên 0,8629 ($+8{,}79$ điểm phần trăm), tại $\text{A} \to \text{B}$ tăng từ 0,6877 lên 0,8260 ($+13{,}83$ điểm phần trăm) và tại $\text{B} \to \text{A}$ tăng từ 0,5735 lên 0,7425 ($+16{,}90$ điểm phần trăm). Lợi thế lớn nhất của PhoBERT đến từ khả năng phân tách hai lớp có ít mẫu hoặc nhạy cảm ngữ cảnh là Tiêu cực và Trung tính, trong khi TF-IDF chủ yếu duy trì được điểm số cao ở lớp đa số Tích cực.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{final_model_comparison.png}
+  \caption{Đối chiếu Macro-F1 và mức suy giảm hiệu năng chuyển miền của bốn mô hình.}
+  \label{fig:final_comparison}
+\end{figure}
+
+\section{Đánh giá tác động của dịch chuyển miền}
+
+Bảng~\ref{tab:perf_drop} tổng hợp chỉ số suy giảm hiệu năng $\Delta$ của cả bốn mô hình theo hai chiều chuyển miền $\text{A} \to \text{B}$ và $\text{B} \to \text{A}$. Một quy luật nhất quán xuất hiện ở cả hai họ mô hình truyền thống và Transformer là hiện tượng bất đối xứng chuyển miền.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mức suy giảm hiệu năng chuyển miền của các mô hình trên tập kiểm thử gốc.}
+  \label{tab:perf_drop}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Mô hình} & \textbf{Chiều chuyển} & \textbf{In-domain} & \textbf{Cross-domain} & \textbf{Performance Drop ($\Delta$)} \\
+    \midrule
+    TF-IDF + Logistic Regression & $\text{A} \to \text{B}$ & 0,6853 & 0,6877 & $-0{,}0024$ \\
+    TF-IDF + LinearSVC           & $\text{A} \to \text{B}$ & 0,6881 & 0,6811 & $+0{,}0069$ \\
+    PhoBERT (Cross-Entropy)      & $\text{A} \to \text{B}$ & 0,7915 & 0,7541 & $+0{,}0374$ \\
+    PhoBERT (Focal Loss)         & $\text{A} \to \text{B}$ & 0,7769 & 0,8260 & $\mathbf{-0{,}0491}$ \\
+    \midrule
+    TF-IDF + Logistic Regression & $\text{B} \to \text{A}$ & 0,7580 & 0,5735 & $+0{,}1845$ \\
+    TF-IDF + LinearSVC           & $\text{B} \to \text{A}$ & 0,7750 & 0,5688 & $+0{,}2062$ \\
+    PhoBERT (Cross-Entropy)      & $\text{B} \to \text{A}$ & 0,8493 & 0,7425 & $\mathbf{+0{,}1068}$ \\
+    PhoBERT (Focal Loss)         & $\text{B} \to \text{A}$ & 0,8629 & 0,7209 & $+0{,}1420$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Ở chiều chuyển từ sách sang nhà hàng ($\text{A} \to \text{B}$), hiệu năng gần như không sụt giảm ở các mô hình cơ sở ($\Delta$ chỉ từ $-0{,}0024$ đến $+0{,}0069$) và PhoBERT Cross-Entropy chỉ giảm nhẹ $0{,}0374$. Đặc biệt, PhoBERT Focal Loss đạt $\Delta = -0{,}0491$, tức Macro-F1 khi kiểm thử trên Miền B còn cao hơn cả khi kiểm thử trên Miền A do Miền B có ngữ cảnh bình luận dài hơn và lớp Trung tính chiếm tỷ lệ cao hơn. Ngược lại, ở chiều từ nhà hàng sang sách ($\text{B} \to \text{A}$), cả bốn mô hình đều sụt giảm mạnh. Hai mô hình TF-IDF mất từ $0{,}1845$ đến $0{,}2062$ điểm Macro-F1, tương ứng mức tụt gần 18,5 đến 20,6 điểm phần trăm. PhoBERT Cross-Entropy giữ mức suy giảm thấp hơn gần một nửa ($\Delta = +0{,}1068$), xác nhận biểu diễn ngữ cảnh của Transformer thích ứng tốt hơn mô hình túi từ trước sự thay đổi phân bố từ vựng nhưng vẫn chịu tác động rõ rệt của dịch chuyển miền.

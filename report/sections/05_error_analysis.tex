@@ -1,0 +1,83 @@
+\chapter{Phân tích lỗi và Thảo luận}
+
+\section{Phân tích nhầm lẫn theo từng lớp cảm xúc}
+
+Quan sát ma trận nhầm lẫn của LinearSVC tại Hình~\ref{fig:baseline_cm} và PhoBERT Focal Loss tại Hình~\ref{fig:phobert_cm} cho thấy các lỗi phân loại tập trung theo hai quy luật chính gắn với cấu trúc mất cân bằng dữ liệu tự nhiên. Quy luật thứ nhất là hiện tượng nhầm lẫn giữa lớp Trung tính và hai lớp cực đoan, đặc biệt là ranh giới giữa Trung tính và Tích cực. Ở các câu đánh giá có xu hướng lịch sự hoặc khen nhẹ sản phẩm trước khi góp ý chi tiết nhỏ, ranh giới ngữ nghĩa giữa nhãn 1 và nhãn 2 trở nên rất hẹp. Trong kịch bản $\text{A} \to \text{A}$ với PhoBERT Focal Loss, có 56 mẫu Trung tính thật bị dự đoán thành Tích cực và 355 mẫu Tích cực thật bị dự đoán thành Trung tính. Ở kịch bản $\text{B} \to \text{B}$, xu hướng tương tự lặp lại với 70 mẫu Trung tính thật bị đẩy sang Tích cực và 195 mẫu Tích cực thật bị đẩy sang Trung tính.
+
+Quy luật thứ hai thể hiện rõ ở kịch bản khó nhất là $\text{B} \to \text{A}$. Khi mô hình huấn luyện trên đánh giá nhà hàng phải dự đoán trên đánh giá sách, số mẫu Tích cực của Miền A bị nhận diện nhầm thành Tiêu cực hoặc Trung tính tăng lên đột biến. Với PhoBERT Focal Loss tại $\text{B} \to \text{A}$, có tới 174 mẫu Tích cực thật bị đoán nhầm thành Tiêu cực và 513 mẫu Tích cực thật bị đoán nhầm thành Trung tính. Hiện tượng tương tự xảy ra nặng hơn ở LinearSVC (Hình~\ref{fig:svc_ba}), nơi F1 lớp Tiêu cực tụt xuống còn 0,5722 do Precision của lớp Tiêu cực giảm xuống mức 0,4416 khi hàng loạt đánh giá sách bị nhận nhầm là chê bai.
+
+\section{Phân tích định tính các trường hợp dự đoán sai}
+
+Để làm rõ nguyên nhân ngôn ngữ học đằng sau các sai số định lượng trên, Bảng~\ref{tab:error_cases} trích dẫn 9 trường hợp dự đoán sai tiêu biểu của PhoBERT Focal Loss trên hai kịch bản khác miền $\text{A} \to \text{B}$ và $\text{B} \to \text{A}$, phân loại theo các nhóm lỗi thu được từ mô-đun phân tích lỗi.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Một số trường hợp dự đoán sai tiêu biểu của PhoBERT trên dữ liệu khác miền.}
+  \label{tab:error_cases}
+  \small
+  \begin{tabularx}{\textwidth}{ccclX}
+    \toprule
+    \textbf{Kịch bản} & \textbf{Nhãn thật} & \textbf{Dự đoán} & \textbf{Nhóm lỗi} & \textbf{Nội dung rút gọn và phân tích} \\
+    \midrule
+    $\text{A} \to \text{B}$ & 2 (Pos) & 0 (Neg) & Nghịch ngữ / Mixed
+      & ``bực mình quá đi, gì mà nhân viên dễ thương, đồ ăn ngon quá zãy'' -- Dùng từ cảm thán tiêu cực ở đầu câu theo lối nói vui để khen ngợi. \\
+    $\text{A} \to \text{B}$ & 2 (Pos) & 0 (Neg) & Phủ định miêu tả
+      & ``đúng quán trú của mình không biết ăn ở đây bao nhiêu lần rồi nữa'' -- Cấu trúc ``không biết ... bao nhiêu lần'' mang ý khen quen thuộc bị hiểu nhầm thành phủ định. \\
+    $\text{A} \to \text{B}$ & 2 (Pos) & 0 (Neg) & Từ vựng đặc thù
+      & ``hôm trước mở ra thấy nhiề quá còn tưởng quán giao nhầm hóa ra là nhiều thật'' -- Chứa từ vựng ngữ cảnh quán ăn cùng cụm từ ``giao nhầm'' và chính tả lóng gây nhiễu. \\
+    $\text{A} \to \text{B}$ & 2 (Pos) & 1 (Neu) & Đánh giá quá ngắn
+      & ``không có nhưng'' -- Cụm từ ngắn 3 từ mang sắc thái ủng hộ kiểu khẩu ngữ, thiếu ngữ cảnh cho mô hình. \\
+    $\text{B} \to \text{A}$ & 2 (Pos) & 1 (Neu) & Cảm xúc lẫn lộn
+      & ``shop check đơn hàng nhanh, nhưng khâu đóng gói mình chưa ưng ý lắm...'' -- Khen và chê đan xen qua liên từ ``nhưng'' khiến mô hình phân vân giữa lớp 1 và lớp 2. \\
+    $\text{B} \to \text{A}$ & 2 (Pos) & 0 (Neg) & Xung đột khía cạnh
+      & ``sách ổn nhưng kiện hàng bị móp méo rất không hài lòng...'' -- Người viết vẫn đánh giá cao nội dung sách nhưng bị cụm từ chê vận chuyển lấn át. \\
+    $\text{B} \to \text{A}$ & 2 (Pos) & 0 (Neg) & Từ vựng đặc thù
+      & ``giao hàng nhanh, nhưng hình như không hỗ trợ bookcare...'' -- Mô hình học từ nhà hàng chưa gặp khái niệm bọc sách \texttt{bookcare} của Tiki. \\
+    $\text{B} \to \text{A}$ & 2 (Pos) & 0 (Neg) & Đánh giá quá ngắn
+      & ``tôi yêu sách'' -- Câu chỉ dài 3 từ, thiếu ngữ cảnh quán ăn quen thuộc khiến mô hình từ Miền B dự đoán sai. \\
+    $\text{B} \to \text{A}$ & 2 (Pos) & 1 (Neu) & Đánh giá quá ngắn
+      & ``cảm on shop'' -- Câu ngắn 3 từ kèm lỗi chính tả và từ vựng sàn thương mại điện tử dẫn tới dự đoán trung lập. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Các trường hợp trong Bảng~\ref{tab:error_cases} phản ánh những thách thức thực tế của tiếng Việt trên mạng xã hội và sàn thương mại điện tử. Đầu tiên, lối diễn đạt nghịch ngữ kiểu giới trẻ dùng các cụm từ mạnh như ``bực mình quá đi'' để tạo điểm nhấn cho lời khen dễ đánh lừa mô hình vốn học mối liên hệ tiêu cực từ từ điển cảm xúc. Thứ hai, các cấu trúc phủ định mang tính nhấn mạnh tích cực (``không biết ... bao nhiêu lần'') hoặc lối nói tắt (``không có nhưng'') vượt ra ngoài khả năng suy luận của các mô hình chỉ dựa trên kinh nghiệm ngữ liệu miền khác. Thứ ba, ở miền thương mại điện tử thường xuyên xuất hiện sự tách rời giữa hai đối tượng đánh giá là chất lượng sản phẩm và chất lượng giao hàng hoặc đóng gói, khiến một mô hình quen đánh giá trải nghiệm dịch vụ đồng nhất tại nhà hàng dễ gán trọng số quá lớn vào chi tiết phàn nàn vận chuyển.
+
+\section{Thảo luận nguyên nhân bất đối xứng chuyển miền}
+
+Kết hợp kết quả thực nghiệm Chương~4 và thống kê khám phá dữ liệu Chương~3 cho phép lý giải hiện tượng $\text{B} \to \text{A}$ sụt giảm nhiều hơn $\text{A} \to \text{B}$ dựa trên bốn yếu tố đồng thời:
+
+\begin{itemize}
+  \item Chênh lệch độ dài văn bản và tín hiệu độ dài theo lớp: bình luận nhà hàng ở Miền B dài trung bình 65,0 từ (trung vị 46,0 từ), dài gần gấp đôi bình luận sách ở Miền A (trung bình 36,1 từ, trung vị 23,0 từ). Hơn nữa, ở Miền B đánh giá Tiêu cực dài tới 87,8 từ so với 55,3 từ của Tích cực, trong khi ở Miền A độ dài giữa ba lớp gần như phẳng (38,9 từ ở Tiêu cực và 35,4 từ ở Tích cực). Mô hình huấn luyện trên Miền B vừa quen khai thác ngữ cảnh dài vừa mất đi tín hiệu phụ về độ dài khi sang các câu ngắn 3--5 từ của Miền A, còn mô hình huấn luyện từ câu súc tích của Miền A khi sang Miền B lại có nhiều thông tin ngữ cảnh hơn.
+  \item Chênh lệch phân bố từ vựng chuyên ngành: độ chồng lấn Jaccard giữa hai miền chỉ đạt 38,8\%, làm tỷ lệ từ ngoài từ điển trên tập kiểm thử tăng gấp 5--8 lần khi chuyển miền. Miền A chứa nhiều danh từ vật lý đặc trưng của ngành sách và giao nhận như \texttt{bookcare}, màng co, cấn gáy, bookmark hay tên đơn vị xuất bản hoàn toàn vắng bóng trong tập huấn luyện của Miền B.
+  \item Sự khác biệt trong cách bộc lộ cảm xúc: người viết đánh giá nhà hàng thường dùng các tính từ cảm thán trực diện như ngon, dở, tệ, nhiệt tình, trong khi độc giả nhận xét sách thường viết theo văn phong tiết chế hoặc mang tính nội dung học thuật, dễ khiến mô hình từ Miền B phân loại nhầm các câu khen nhẹ thành Trung tính.
+  \item Xung đột khía cạnh giao nhận và sản phẩm: các đánh giá sách trên Tiki thường gắn liền với đánh giá hộp hàng, bao bì và nhân viên giao hàng, tạo nên sắc thái pha trộn mà bộ phân loại học từ nhà hàng khó phân tách rạch ròi.
+\end{itemize}
+
+Ngoài dịch chuyển phân bố từ vựng đầu vào, dữ liệu khảo sát còn ghi nhận hiện tượng dịch chuyển cực tính ngữ nghĩa của cùng một từ khóa dùng chung giữa hai miền ($P_S(Y \mid X) \neq P_T(Y \mid X)$), thể hiện rõ qua Bảng~\ref{tab:polarity_shift}. Các tính từ mô tả mức độ trung bình hoặc tốc độ như ``bình\_thường'', ``tạm'', ``chậm'' và ``lâu'' tại Miền A chủ yếu xuất hiện trong các đánh giá mang nhãn Tích cực (chiếm từ 43,4\% đến 74,9\%) vì người mua sách vẫn hài lòng với nội dung dù giao hàng chậm hoặc nhận xét ở mức vừa phải. Ngược lại, trong lĩnh vực ẩm thực tại Miền B, tốc độ phục vụ và hương vị quyết định trực tiếp trải nghiệm tại chỗ nên các từ ``chậm'' (46,8\% Tiêu cực), ``bình\_thường'' (45,5\% Tiêu cực) và ``tạm'' (39,9\% Tiêu cực) dịch chuyển mạnh sang hướng chê bai. Tương tự, từ ``thất\_vọng'' ở Miền A xuất hiện tới 31,3\% trong các mẫu Tích cực do cấu trúc phủ định khen ngợi (như ``không làm mình thất vọng''), cao hơn gấp đôi so với tỷ lệ 15,0\% ở Miền B. Vì các mô hình TF-IDF gán một trọng số tuyến tính cố định cho mỗi $n$-gram nên chịu thiệt hại nặng trước sự đảo chiều cực tính này (tụt 18,45 đến 20,62 điểm phần trăm Macro-F1 ở $\text{B} \to \text{A}$), trong khi PhoBERT giảm được gần một nửa mức tụt nhờ biểu diễn phụ thuộc ngữ cảnh câu.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phân bố nhãn thực tế của một số từ khóa dùng chung trên hai miền (\%).}
+  \label{tab:polarity_shift}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Từ khóa} & \textbf{Số mẫu Miền A} & \textbf{Miền A (Neg / Neu / Pos)} & \textbf{Số mẫu Miền B} & \textbf{Miền B (Neg / Neu / Pos)} \\
+    \midrule
+    \texttt{bình\_thường} & 483   & 24,4 / 21,9 / \textbf{53,6} & 3.348 & \textbf{45,5} / 21,8 / 32,7 \\
+    \texttt{tạm}          & 475   & 16,2 / 40,4 / \textbf{43,4} & 2.087 & \textbf{39,9} / 30,9 / 29,2 \\
+    \texttt{chậm}         & 576   & 24,5 / 10,6 / \textbf{64,9} & 1.202 & \textbf{46,8} / 15,6 / 37,7 \\
+    \texttt{lâu}          & 1.781 & 17,8 / 7,3 / \textbf{74,9}  & 4.800 & 36,6 / 11,8 / \textbf{51,5} \\
+    \texttt{thất\_vọng}   & 1.907 & \textbf{63,7} / 5,1 / 31,3  & 2.283 & \textbf{81,1} / 3,9 / 15,0  \\
+    \texttt{tốt}          & 6.952 & 7,9 / 5,8 / \textbf{86,3}   & 4.215 & 21,4 / 8,6 / \textbf{70,0}  \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section{Chi phí tính toán và hạn chế thực nghiệm}
+
+Về chi phí triển khai, hai mô hình TF-IDF có ưu thế lớn về tốc độ khi hoàn tất quá trình tìm lưới siêu tham số chỉ trong khoảng 1,2 đến 6,2 giây và dự đoán toàn bộ 6.393 mẫu test trong dưới 1 giây trên CPU phổ thông, không đòi hỏi GPU chuyên dụng. Ngược lại, quá trình tinh chỉnh mỗi cấu hình PhoBERT trong 3 epoch trên 51.150 mẫu cần sử dụng GPU Tesla T4 (14,56 GB VRAM) với tổng thời gian chạy cả bốn cấu hình vào khoảng 40--45 phút.
+
+Bên cạnh kết quả đạt được, nghiên cứu còn tồn tại bốn hạn chế cần lưu ý khi diễn giải số liệu. Thứ nhất, độ dài chuỗi tối đa của PhoBERT được giới hạn ở 128 token nhằm vừa vặn bộ nhớ và thời gian chạy trên Colab; đối chiếu với Bảng~\ref{tab:eda_length_vocab} (phân vị 95\% độ dài ở Miền B là 181 từ), khoảng trên 5\% bình luận nhà hàng dài nhất có thể bị cắt cụt phần cuối, nơi người viết thường tóm tắt kết luận cuối cùng. Thứ hai, các thử nghiệm mới chạy trên một hạt giống ngẫu nhiên duy nhất bằng 42 nên chưa báo cáo độ lệch chuẩn qua nhiều lần chạy hay kiểm định ý nghĩa thống kê. Thứ ba, dù đã hoàn tất gán nhãn mù vùng xám với độ đồng thuận D3 đạt 82,0\% đến 92,0\% cùng kiểm định 100 mẫu vùng xám đạt 79,0\% ($\kappa = 0{,}6685$) ở lượt chấm đầu và 93,0\% ($\kappa = 0{,}8901$) sau vòng rà soát đối chiếu quy tắc, phần chấm tay ba lớp này mới do một thành viên thực hiện độc lập nên chưa đo được độ đồng thuận giữa nhiều người chấm. Thứ tư, hiện tượng bất đối xứng và mức tụt điểm ở $\text{B} \to \text{A}$ mới được khảo sát trong cấu hình chuyển miền không giám sát trực tiếp, chưa áp dụng các kỹ thuật thích ứng miền không nhãn.

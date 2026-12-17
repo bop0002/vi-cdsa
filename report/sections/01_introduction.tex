@@ -1,0 +1,41 @@
+\chapter{Giới thiệu}
+
+\section{Đặt vấn đề và bối cảnh}
+
+Phân tích cảm xúc là bài toán xác định thái độ hoặc sắc thái đánh giá của người viết được thể hiện trong một đoạn văn bản tự nhiên. Trong hệ sinh thái thương mại điện tử và dịch vụ tại Việt Nam, lượng bình luận của người dùng tăng nhanh mỗi ngày trên các nền tảng mua sắm trực tuyến lẫn ứng dụng đánh giá địa điểm ăn uống. Việc tự động phân loại các đánh giá này thành những nhóm cảm xúc rõ ràng hỗ trợ doanh nghiệp theo dõi chất lượng sản phẩm, chất lượng dịch vụ và phát hiện sớm các phản hồi tiêu cực.
+
+Tuy nhiên, ngôn ngữ đánh giá của người dùng có sự khác biệt đáng kể giữa các lĩnh vực khác nhau. Một bài đánh giá sách trên sàn thương mại điện tử thường xoay quanh nội dung tác phẩm, chất lượng giấy in, màng co, đóng gói và tốc độ giao hàng, trong khi một bài đánh giá nhà hàng lại tập trung vào hương vị món ăn, không gian, vị trí và thái độ phục vụ của nhân viên. Hiện tượng phân bố dữ liệu thay đổi khi chuyển từ miền huấn luyện sang miền áp dụng được gọi là dịch chuyển miền dữ liệu~\cite{blitzer2007biographies,bendavid2010theory}. Khi mô hình học máy chỉ tiếp xúc với dữ liệu từ một miền nguồn, hiệu năng phân loại thường suy giảm rõ rệt nếu áp dụng trực tiếp sang một miền đích mới mà không qua huấn luyện lại.
+
+Ngoài thách thức về dịch chuyển miền, bài toán phân tích cảm xúc tiếng Việt thực tế còn đối mặt với hai vấn đề dữ liệu phổ biến. Thứ nhất là sự mất cân bằng tự nhiên giữa các lớp cảm xúc, khi số lượng đánh giá tích cực chiếm tỷ lệ áp đảo trong khi lớp trung tính chiếm tỷ lệ rất nhỏ. Thứ hai là độ nhiễu của nhãn suy diễn từ điểm đánh giá sao, bởi nhiều người dùng chấm điểm cao nhưng nội dung vẫn phàn nàn về khâu vận chuyển, hoặc chấm điểm trung bình nhưng bày tỏ thái độ không hài lòng.
+
+\section{Phát biểu bài toán}
+
+Bài toán đặt ra trong nghiên cứu này là xây dựng và đánh giá hệ thống phân loại cảm xúc văn bản đánh giá tiếng Việt theo kịch bản cùng miền và khác miền. Cho một câu đánh giá đầu vào $x$ bằng tiếng Việt thuộc miền dữ liệu nguồn $\mathcal{D}_S$ hoặc miền đích $\mathcal{D}_T$, mô hình cần ánh xạ văn bản thành nhãn rời rạc $y \in \{0, 1, 2\}$, trong đó nhãn $0$ biểu thị cảm xúc Tiêu cực, nhãn $1$ biểu thị cảm xúc Trung tính và nhãn $2$ biểu thị cảm xúc Tích cực.
+
+Hệ thống được khảo sát trên hai miền độc lập là Miền A (đánh giá sách trên sàn thương mại điện tử Tiki) và Miền B (đánh giá nhà hàng, quán ăn từ bộ dữ liệu Res1 và Foody). Quá trình đánh giá tuân theo ma trận bốn kịch bản gồm hai kịch bản cùng miền ($\text{A} \to \text{A}$, $\text{B} \to \text{B}$) làm mốc cơ sở và hai kịch bản khác miền ($\text{A} \to \text{B}$, $\text{B} \to \text{A}$) nhằm đo lường khả năng tổng quát hóa của mô hình khi chuyển miền không giám sát.
+
+\section{Mục tiêu và câu hỏi nghiên cứu}
+
+Mục tiêu tổng quát của đề tài là thiết lập một quy trình chuẩn hóa dữ liệu tiếng Việt đáng tin cậy cho hai miền đánh giá khác nhau, triển khai song song các mô hình học máy tuyến tính dựa trên TF-IDF và mô hình Transformer tiếng Việt PhoBERT, từ đó định lượng ảnh hưởng của dịch chuyển miền và giải pháp xử lý mất cân bằng lớp bằng Focal Loss. Để cụ thể hóa mục tiêu này, nghiên cứu tập trung trả lời bốn câu hỏi trọng tâm sau:
+
+\begin{itemize}
+  \item RQ1: Các mô hình học máy truyền thống sử dụng biểu diễn TF-IDF kết hợp Logistic Regression và LinearSVC phân loại cảm xúc tiếng Việt hiệu quả đến mức nào trên dữ liệu tự nhiên?
+  \item RQ2: Mô hình tiền huấn luyện PhoBERT có cải thiện hiệu năng so với các mô hình học máy truyền thống hay không, đặc biệt khi kết hợp với Focal Loss trên dữ liệu mất cân bằng nhãn?
+  \item RQ3: Hiệu năng của từng họ mô hình thay đổi như thế nào khi chuyển từ miền dữ liệu huấn luyện sang một miền dữ liệu khác theo cả hai chiều $\text{A} \to \text{B}$ và $\text{B} \to \text{A}$?
+  \item RQ4: Những nguyên nhân ngôn ngữ học và đặc trưng miền nào dẫn đến các trường hợp dự đoán sai tiêu biểu trong bài toán chuyển miền?
+\end{itemize}
+
+\section{Phạm vi và đóng góp chính}
+
+Đề tài giới hạn trong bài toán phân loại cảm xúc ở cấp độ toàn bộ văn bản đánh giá với ba lớp nhãn trên hai miền dữ liệu tiếng Việt quy mô lớn, không đi sâu vào phân tích cảm xúc theo từng khía cạnh riêng lẻ hay triển khai hệ thống thời gian thực. Trong phạm vi đó, nhóm thực hiện các đóng góp chính như sau:
+
+\begin{itemize}
+  \item Chuẩn hóa hai bộ dữ liệu tiếng Việt giữ nguyên phân bố tự nhiên với 63.936 mẫu mỗi miền, áp dụng gán lại nhãn theo nội dung cho 52.537 mẫu thuộc vùng xám, kết hợp kiểm toán thủ công và chia tập theo nhóm sản phẩm hoặc địa điểm nhằm ngăn ngừa rò rỉ dữ liệu.
+  \item Thực hiện phân tích khám phá dữ liệu định lượng giữa hai miền nhằm chỉ ra sự chênh lệch về phân bố nhãn, độ dài văn bản, độ chồng lấn từ vựng và tỷ lệ từ ngoài từ điển.
+  \item Xây dựng và đánh giá có kiểm chứng mã băm dữ liệu đối với hai mô hình cơ sở TF-IDF (Logistic Regression và LinearSVC) cùng hai biến thể PhoBERT (Cross-Entropy và Focal Loss) trên cùng một tập kiểm thử chung gồm 6.393 mẫu mỗi miền.
+  \item Phân tích định lượng hiện tượng bất đối xứng chuyển miền và tổng hợp các nhóm lỗi thực tế trên tập dữ liệu khác miền.
+\end{itemize}
+
+\section{Bố cục báo cáo}
+
+Phần còn lại của báo cáo được tổ chức thành năm chương tiếp theo. Chương~2 tóm tắt cơ sở lý thuyết liên quan trực tiếp đến TF-IDF, các mô hình tuyến tính, kiến trúc PhoBERT, hàm mất mát Focal Loss và tổng quan nghiên cứu chuyển miền. Chương~3 mô tả nguồn dữ liệu, quy trình gán lại nhãn vùng xám, tiền xử lý, kết quả phân tích khám phá dữ liệu và thiết kế hai nhánh mô hình. Chương~4 trình bày chi tiết kết quả thực nghiệm của các mô hình cơ sở, PhoBERT, bảng đối chứng tổng hợp và đánh giá mức độ suy giảm hiệu năng khi chuyển miền. Chương~5 phân tích ma trận nhầm lẫn theo từng lớp, các trường hợp lỗi định tính, nguyên nhân bất đối xứng chuyển miền và hạn chế về chi phí tính toán. Chương~6 tổng kết các phát hiện chính theo bốn câu hỏi nghiên cứu và đề xuất hướng phát triển tiếp theo.

@@ -1,0 +1,152 @@
+\chapter{Dữ liệu và Phương pháp}
+
+\section{Nguồn dữ liệu và quy trình gán lại nhãn vùng xám}
+
+Nghiên cứu sử dụng hai bộ dữ liệu đánh giá bằng tiếng Việt thuộc hai lĩnh vực khác biệt. Miền A đại diện cho thương mại điện tử, được tổng hợp từ dữ liệu bình luận sách trên nền tảng Tiki. Miền B đại diện cho dịch vụ ăn uống, được hợp nhất từ bộ dữ liệu Res1 có sẵn nhãn cảm xúc và dữ liệu bình luận nhà hàng thu thập bổ sung từ nền tảng Foody.
+
+Trong thiết kế ban đầu, nhãn của Miền A được ánh xạ trực tiếp từ số sao đánh giá (1--2 sao thành Tiêu cực, 3 sao thành Trung tính, 4--5 sao thành Tích cực), còn nhãn của Foody được chia theo thang điểm gốc. Tuy nhiên, khi tiến hành kiểm toán thủ công D3 trên 300 mẫu ngẫu nhiên ở mỗi miền (100 mẫu cho mỗi lớp), nhóm nhận thấy nhãn suy diễn từ số sao có độ tin cậy thấp ở khoảng điểm trung gian. Cụ thể, lớp Trung tính gốc chỉ đạt độ chính xác 29\% ở Miền A (phần lớn đánh giá 3 sao thực chất mang nội dung chê) và 58\% ở Miền B (nhiều mẫu mang nội dung khen kèm góp ý nhỏ), trong khi phần lớn đánh giá Trung tính thật ở Miền A lại nằm ở nhóm 4 sao. Nếu giữ nguyên nhãn thô, ngữ nghĩa của lớp Trung tính giữa hai miền sẽ trái ngược nhau và làm nhiễu kết quả đánh giá chuyển miền.
+
+Để xử lý tình trạng này, nhóm khoanh vùng tập dữ liệu không tin cậy gọi là vùng xám gồm toàn bộ bình luận 3 sao và 4 sao ở Miền A, cùng các bình luận nhãn Trung tính của Res1 và bình luận có điểm từ 3,0 đến 7,5 của Foody ở Miền B. Quy trình gán lại nhãn theo nội dung được triển khai theo bốn nguyên tắc kiểm soát chất lượng:
+
+\begin{itemize}
+  \item Gán nhãn mù: các lô dữ liệu xuất ra định dạng JSONL chỉ chứa mã định danh và văn bản thô, tách bỏ số sao và nhãn cũ nhằm tránh thiên kiến mỏ neo.
+  \item Ràng buộc tiêu chí và giải trình: sử dụng cùng một bộ quy tắc thống nhất tại tài liệu hướng dẫn gán nhãn với nhiệt độ lấy mẫu bằng 0, đánh giá cảm xúc tổng thể bao gồm cả nội dung sản phẩm, món ăn, đóng gói, giao hàng và phục vụ, đồng thời yêu cầu ghi chú lý do ngắn gọn bằng tiếng Việt cho từng dòng.
+  \item Kiểm định toàn vẹn và lọc thư rác: kiểm tra khớp 100\% mã định danh, không trùng lặp và loại bỏ 41 dòng quảng cáo hoặc nội dung rác được đánh dấu spam.
+  \item Đối chiếu với kiểm toán thủ công D3: so sánh quyết định giữ hay đổi nhãn của 52.537 dòng vùng xám đã gán lại (25.478 dòng Miền A và 27.059 dòng Miền B) trên các mẫu giao với tập kiểm toán D3 của con người. Kết quả đạt độ đồng thuận 92,0\% ở Miền A (103 trên 112 mẫu) và 82,0\% ở Miền B (82 trên 100 mẫu), đều vượt ngưỡng chấp nhận tối thiểu 80\% đề ra ban đầu.
+\end{itemize}
+
+Nhằm đánh giá trực tiếp mức độ khớp từng nhãn ba lớp giữa con người và mô hình gán nhãn trên các trường hợp mơ hồ, thành viên thực hiện quy trình kiểm định hai vòng trên tệp mẫu 100 dòng rút ngẫu nhiên từ vùng xám (50 mẫu Miền A và 50 mẫu Miền B). Ở lượt chấm mù độc lập ban đầu (không quan sát nhãn cũ hay giải trình của AI), tỷ lệ trùng khớp đạt 79,0\% (79 trên 100 mẫu) với hệ số Cohen's Kappa không trọng số $\kappa = 0{,}6685$ và Kappa trọng số tuyến tính $\kappa_w = 0{,}7217$, trong đó 20 trên 21 trường hợp bất đồng nằm ở ranh giới kề lớp Trung tính. Tiếp đó, thành viên tiến hành rà soát lại 21 mẫu bất đồng đối chiếu trực tiếp với bộ quy tắc (quy tắc câu kết luận và tính cả khâu giao hàng, đóng gói), tự hiệu chỉnh 14 trường hợp đọc lướt hoặc áp chưa chặt quy tắc và giữ nguyên 7 trường hợp còn khác biệt quan điểm ở vùng Trung tính. Kết quả sau rà soát tại Bảng~\ref{tab:relabel_human_qa} đạt tỷ lệ trùng khớp 93,0\% (93 trên 100 mẫu), Macro-F1 đạt 0,9270, $\kappa = 0{,}8901$ và $\kappa_w = 0{,}9148$ (Miền A đạt 92,0\% với $\kappa = 0{,}8795$; Miền B đạt 94,0\% với $\kappa = 0{,}8810$), không còn trường hợp nào đảo cực trực tiếp giữa Tiêu cực và Tích cực.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả kiểm định mù ba lớp giữa người chấm và AI trên 100 mẫu vùng xám.}
+  \label{tab:relabel_human_qa}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Giai đoạn và phạm vi} & \textbf{Số mẫu} & \textbf{Trùng khớp (\%)} & \textbf{Macro-F1} & \textbf{Cohen's Kappa ($\kappa$)} & \textbf{Weighted Kappa ($\kappa_w$)} \\
+    \midrule
+    Lượt đầu -- Miền A (Sách)        & 50  & 72,0 (36/50)  & 0,7248 & 0,5803 & 0,6615 \\
+    Lượt đầu -- Miền B (Nhà hàng)    & 50  & 86,0 (43/50)  & 0,7930 & 0,7124 & 0,6951 \\
+    Lượt đầu -- Tổng hợp hai miền    & 100 & 79,0 (79/100) & 0,7852 & 0,6685 & 0,7217 \\
+    \midrule
+    Sau rà soát -- Miền A (Sách)     & 50  & 92,0 (46/50)  & 0,9223 & 0,8795 & 0,9089 \\
+    Sau rà soát -- Miền B (Nhà hàng) & 50  & 94,0 (47/50)  & 0,9550 & 0,8810 & 0,8915 \\
+    \textbf{Sau rà soát -- Tổng hợp} & \textbf{100} & \textbf{93,0 (93/100)} & \textbf{0,9270} & \textbf{0,8901} & \textbf{0,9148} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section{Tiền xử lý văn bản và chia tập chống rò rỉ}
+
+Để đảm bảo sự công bằng khi so sánh giữa các mô hình học máy truyền thống và PhoBERT, toàn bộ bình luận ở cả hai miền đi qua một đường ống chuẩn hóa văn bản thống nhất trước khi tách thành hai định dạng đầu vào. Văn bản thô được chuẩn hóa Unicode về dạng dựng sẵn NFKC, cắt bỏ các cụm tiêu đề tự động sinh từ số sao của hệ thống Tiki nhằm tránh rò rỉ nhãn trực tiếp vào văn bản, đưa về chữ thường, xóa đường dẫn URL và biểu tượng cảm xúc. Các ký tự kết thúc câu và xuống dòng được quy về dấu phẩy để tương thích với đặc trưng của tập dữ liệu nhà hàng Res1. Các từ viết tắt và từ lóng phổ biến được chuẩn hóa theo từ điển chung, trong đó chữ viết tắt đơn vị và từ phủ định được phân biệt theo ngữ cảnh số lượng và giá tiền.
+
+Sau khi chuẩn hóa, các bình luận có ít hơn 3 từ hoặc không chứa ký tự tiếng Việt có dấu bị loại bỏ. Dữ liệu tiếp tục trải qua bước khử trùng lặp nội miền theo văn bản đã chuẩn hóa (loại bỏ các nhóm văn bản trùng nhau nhưng xung đột nhãn) và khử trùng lặp chéo giữa Miền A và Miền B. Văn bản sạch sau đó được tách từ tiếng Việt bằng công cụ VnCoreNLP~\cite{vu2018vncorenlp} để liên kết các từ ghép bằng dấu gạch dưới, tạo ra cột đầu vào cho PhoBERT và phiên bản lược bỏ dấu phẩy cho bộ tách token của TF-IDF.
+
+Việc chia tập dữ liệu thành ba phần Train, Validation và Test theo tỷ lệ 80\% / 10\% / 10\% được thực hiện bằng kỹ thuật StratifiedGroupKFold với hạt giống ngẫu nhiên cố định bằng 42 trên trường mã nhóm sản phẩm hoặc địa điểm. Cơ chế này bảo đảm mọi bình luận thuộc cùng một cuốn sách hoặc cùng một quán ăn chỉ nằm trọn trong một tập duy nhất, ngăn ngừa tình trạng mô hình học thuộc đặc điểm riêng của sản phẩm ở tập huấn luyện để dự đoán trên tập kiểm thử. Bên cạnh đó, hai miền được cân chỉnh về cùng tổng kích thước là 63.936 mẫu mỗi miền (51.150 mẫu huấn luyện, 6.393 mẫu kiểm định và 6.393 mẫu kiểm thử) trong khi vẫn giữ nguyên tỷ lệ nhãn tự nhiên đặc trưng của từng miền.
+
+\section{Phân tích khám phá dữ liệu}
+
+Thống kê chi tiết phân bố các lớp nhãn trên từng miền và từng phân tập được tổng hợp trong Bảng~\ref{tab:dataset_stats} và minh họa tại Hình~\ref{fig:eda_label_dist}. Có thể nhận thấy cả hai miền đều mang tính mất cân bằng lớp rõ rệt. Ở Miền A, lớp Tích cực chiếm tới 80,1\% tổng số mẫu trong khi lớp Trung tính chỉ chiếm 5,8\%, tương ứng tỷ lệ chênh lệch giữa lớp lớn nhất và nhỏ nhất là 13,7 lần. Ở Miền B, phân bố trải rộng hơn với 25,3\% Tiêu cực, 8,2\% Trung tính và 66,5\% Tích cực, tương ứng tỷ lệ chênh lệch 8,1 lần. Chính sự chênh lệch này khiến chỉ số Accuracy dễ tạo cảm giác sai lệch và đòi hỏi phải lấy Macro-F1 làm thước đo đánh giá chính.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Thống kê quy mô và phân bố nhãn tự nhiên của hai miền dữ liệu.}
+  \label{tab:dataset_stats}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Miền} & \textbf{Tập} & \textbf{Số mẫu} & \textbf{Tiêu cực (0)} & \textbf{Trung tính (1)} & \textbf{Tích cực (2)} & \textbf{Tỷ lệ 0 / 1 / 2 (\%)} \\
+    \midrule
+    \multirow{4}{*}{A (Sách)}
+      & Train      & 51.150 & 7.221  & 2.984 & 40.945 & 14,1 / 5,8 / 80,0 \\
+      & Validation & 6.393  & 902    & 373   & 5.118  & 14,1 / 5,8 / 80,1 \\
+      & Test       & 6.393  & 902    & 373   & 5.118  & 14,1 / 5,8 / 80,1 \\
+      & Tổng A     & 63.936 & 9.025  & 3.730 & 51.181 & 14,1 / 5,8 / 80,1 \\
+    \midrule
+    \multirow{4}{*}{B (Nhà hàng)}
+      & Train      & 51.150 & 12.940 & 4.194 & 34.016 & 25,3 / 8,2 / 66,5 \\
+      & Validation & 6.393  & 1.617  & 524   & 4.252  & 25,3 / 8,2 / 66,5 \\
+      & Test       & 6.393  & 1.617  & 524   & 4.252  & 25,3 / 8,2 / 66,5 \\
+      & Tổng B     & 63.936 & 16.174 & 5.242 & 42.520 & 25,3 / 8,2 / 66,5 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda_label_distribution.png}
+  \caption{Phân bố số lượng và tỷ lệ ba lớp cảm xúc trên Miền A và Miền B.}
+  \label{fig:eda_label_dist}
+\end{figure}
+
+Bên cạnh phân bố nhãn, hai miền còn khác biệt lớn về độ dài câu và cấu trúc từ vựng như trình bày trong Bảng~\ref{tab:eda_length_vocab} và Hình~\ref{fig:eda_length_hist}. Đánh giá nhà hàng ở Miền B có độ dài trung bình 65,0 từ (trung vị 46,0 từ, phân vị 95\% đạt 181,0 từ), dài gần gấp đôi so với đánh giá sách ở Miền A có trung bình 36,1 từ (trung vị 23,0 từ, phân vị 95\% đạt 106,0 từ). Khi xét bộ từ vựng tập huấn luyện với tần suất xuất hiện tối thiểu 5 lần, độ chồng lấn Jaccard giữa hai miền chỉ đạt 38,8\%. Do sự tách biệt từ vựng này, tỷ lệ từ ngoài từ điển trên tập kiểm thử tăng từ mức 0,71\% cùng miền lên 3,50\% khi chuyển từ B sang A, và tăng từ 0,44\% lên 3,59\% khi chuyển từ A sang B.
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh độ dài văn bản và đặc trưng từ vựng giữa Miền A và Miền B.}
+  \label{tab:eda_length_vocab}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Chỉ số thống kê} & \textbf{Miền A (Sách)} & \textbf{Miền B (Nhà hàng)} \\
+    \midrule
+    Độ dài ký tự (Trung bình $\pm$ Độ lệch chuẩn) & 160,5 $\pm$ 212,8 & 283,0 $\pm$ 267,0 \\
+    Độ dài từ (Trung bình / Trung vị / Phân vị 95\%) & 36,1 / 23,0 / 106,0 & 65,0 / 46,0 / 181,0 \\
+    Độ dài từ (Ngắn nhất / Dài nhất) & 3,0 / 1.220,0 & 3,0 / 1.159,0 \\
+    Kích thước từ vựng Train ($\mathrm{min\_df}=1$ / $\mathrm{min\_df}=5$) & 22.595 / 7.492 & 28.239 / 9.595 \\
+    Độ chồng lấn từ vựng Jaccard ($\mathrm{min\_df}=5$) & \multicolumn{2}{c}{38,8\%} \\
+    Tỷ lệ OOV tập Test cùng miền ($\text{X} \to \text{X}$) & 0,71\% & 0,44\% \\
+    Tỷ lệ OOV tập Test khác miền ($\text{nguồn khác} \to \text{X}$) & 3,50\% & 3,59\% \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda_length_hist.png}
+  \caption{Phân bố độ dài văn bản theo số từ giữa hai miền dữ liệu.}
+  \label{fig:eda_length_hist}
+\end{figure}
+
+Xét chi tiết độ dài văn bản theo từng lớp cảm xúc, hai miền thể hiện cấu trúc diễn đạt khác nhau rõ rệt. Trên Miền A, độ dài trung bình giữa ba lớp khá đồng đều với lớp Tiêu cực đạt 38,9 từ (trung vị 28,0 từ), lớp Trung tính đạt 39,1 từ (trung vị 28,0 từ) và lớp Tích cực đạt 35,4 từ (trung vị 22,0 từ). Ngược lại, trên Miền B có sự phân hóa độ dài theo cảm xúc rất rõ: các đánh giá Tiêu cực dài nhất với trung bình 87,8 từ (trung vị 65,0 từ), kế đến là Trung tính với 73,3 từ (trung vị 59,0 từ), trong khi đánh giá Tích cực chỉ dài trung bình 55,3 từ (trung vị 38,0 từ). Như vậy, khách hàng không hài lòng ở nhà hàng có xu hướng trình bày chi tiết gấp khoảng 1,59 lần so với khách hàng hài lòng, tạo nên tín hiệu phân biệt bổ trợ về độ dài mà mô hình không còn khai thác được khi chuyển sang đánh giá sách.
+
+Hình~\ref{fig:eda_keywords} trực quan hóa các từ khóa đặc trưng nhất của từng miền dựa trên chỉ số phân biệt $z$-score. Miền A tập trung vào các danh từ và động từ chuyên biệt về xuất bản và vận chuyển như sách ($z = 154{,}04$), giao ($139{,}58$), hàng ($138{,}55$), đọc ($125{,}35$), cuốn ($118{,}13$), đóng\_gói ($82{,}47$), giấy ($68{,}65$), nội\_dung ($65{,}66$), tiki ($64{,}00$), bọc ($61{,}61$) và in ($54{,}57$). Trong khi đó, Miền B bị chi phối bởi ngữ cảnh ẩm thực và phục vụ tại chỗ như ăn ($z = -122{,}59$), ngon ($-95{,}95$), quán ($-93{,}51$), món ($-77{,}10$), nhân\_viên ($-76{,}09$), gọi ($-63{,}80$), phục\_vụ ($-59{,}38$), nước ($-59{,}03$), vị ($-54{,}78$), đồ\_ăn ($-51{,}88$), thịt ($-49{,}66$) và uống ($-48{,}85$). Sự phân tách gần như tuyệt đối về tập từ khóa thực thể này là cơ sở quan trọng để lý giải hiện tượng dịch chuyển miền ở các chương sau.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{eda_domain_keywords.png}
+  \caption{Các từ khóa đặc trưng phân biệt giữa Miền A và Miền B theo chỉ số $z$-score.}
+  \label{fig:eda_keywords}
+\end{figure}
+
+\section{Kiến trúc các mô hình thử nghiệm}
+
+Đề tài triển khai hai nhánh mô hình song song trên cùng một nguồn dữ liệu sạch nhằm đối chiếu năng lực biểu diễn túi từ tuyến tính với mạng Transformer ngữ cảnh sâu.
+
+Ở nhánh học máy cơ sở, mỗi văn bản từ cột đầu vào TF-IDF đi qua bộ biến đổi \texttt{TfidfVectorizer} với phạm vi $n$-gram $(1, 2)$, giới hạn tối đa 20.000 đặc trưng, ngưỡng xuất hiện tối thiểu 2 văn bản và chế độ tính tần suất logarit \texttt{sublinear\_tf}. Bộ từ điển TF-IDF được huấn luyện duy nhất trên tập Train của miền nguồn, sau đó áp dụng để biến đổi tập Validation và tập Test mà không cập nhật lại. Trên không gian vector thu được, hai bộ phân loại tuyến tính là Logistic Regression (bộ giải L-BFGS) và LinearSVC (bài toán đối ngẫu) được tinh chỉnh qua 6 tổ hợp siêu tham số gồm $C \in \{0{,}1; 1{,}0; 10{,}0\}$ và hai chế độ trọng số lớp (không trọng số hoặc cân bằng nghịch đảo). Mô hình tốt nhất cho mỗi miền nguồn được chọn dựa trên Macro-F1 trên tập Validation của chính miền nguồn đó và đóng gói cùng bộ vector hóa để đánh giá trên cả hai miền.
+
+Ở nhánh mô hình nâng cao, nghiên cứu sử dụng bộ mã hóa \texttt{vinai/phobert-base-v2} kết hợp bộ tách token chính thức của PhoBERT. Nhằm tiết kiệm bộ nhớ GPU và tăng tốc huấn luyện, dữ liệu đầu vào sử dụng cơ chế đệm động theo độ dài của câu dài nhất trong từng lô thay vì đệm cố định toàn bộ chuỗi, với giới hạn độ dài tối đa 128 token. Biểu diễn 768 chiều tại vị trí token đầu câu được đưa qua lớp Dropout ($p = 0{,}2$) và tầng tuyến tính ánh xạ ra 3 lớp nhãn. Quá trình tinh chỉnh chạy trong 3 epoch trên môi trường Google Colab GPU Tesla T4 (14,56 GB VRAM, PyTorch 2.14.1) ở chế độ tính toán nửa chính xác FP16, sử dụng bộ tối ưu AdamW~\cite{loshchilov2019adamw} với tốc độ học $2 \times 10^{-5}$, hệ số suy giảm trọng số $0{,}01$ (loại trừ cho tham số chệch và chuẩn hóa tầng), lịch trình làm ấm tuyến tính trong 10\% số bước đầu tiên và cắt ngưỡng gradient ở mức $1{,}0$. Trọng số mô hình được lưu lại tại epoch đạt Macro-F1 cao nhất trên tập Validation của miền nguồn. Mỗi miền được huấn luyện theo hai cấu hình hàm mất mát là Cross-Entropy chuẩn và Focal Loss ($\gamma = 2{,}0$) với trọng số lớp $\alpha_c$ tỷ lệ nghịch tần suất xuất hiện và chuẩn hóa về trung bình bằng $1$. Bảng~\ref{tab:hyperparams} tóm tắt cấu hình của cả hai nhánh mô hình.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tổng hợp cấu hình và siêu tham số huấn luyện của hai nhánh mô hình.}
+  \label{tab:hyperparams}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Thành phần} & \textbf{Nhánh Baseline TF-IDF} & \textbf{Nhánh PhoBERT} \\
+    \midrule
+    Đầu vào văn bản & \texttt{text\_ml} (bỏ dấu phẩy) & \texttt{text\_dl} (giữ dấu phẩy, tách từ) \\
+    Biểu diễn / Mô hình nền & TF-IDF ($1$--$2$-gram, 20.000 chiều) & \texttt{vinai/phobert-base-v2} ($d=768$) \\
+    Độ dài chuỗi & Không giới hạn & Đệm động, tối đa 128 token \\
+    Bộ tối ưu / Siêu tham số & L-BFGS / LinearSVC, $C \in \{0{,}1; 1; 10\}$ & AdamW ($\text{lr}=2\times 10^{-5}$, $\text{wd}=0{,}01$) \\
+    Xử lý mất cân bằng & Lưới \texttt{class\_weight} $\in \{\text{None}, \text{balanced}\}$ & Cross-Entropy chuẩn và Focal Loss ($\gamma=2{,}0$) \\
+    Chế độ huấn luyện & CPU, tối đa 5.000 vòng lặp, seed 42 & GPU Tesla T4 (FP16), 3 epoch, batch 32 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
