@@ -136,11 +136,22 @@ python -m pytest tests/test_focal_loss.py tests/test_phobert_pipeline.py tests/t
 python -m pytest tests/
 ```
 
-*(Lưu ý: Phần mô hình Baseline truyền thống TF-IDF + Logistic Regression / LinearSVC đang được phát triển độc lập theo phân công Thành viên 2).*
+*(Lưu ý: Mã nguồn và kết quả chi tiết của mô hình Baseline truyền thống TF-IDF + Logistic Regression / LinearSVC nằm ở nhánh `experiment/baseline-natural-data`, và đã được tổng hợp đối chiếu trực tiếp với PhoBERT tại [`results/FINAL_RESULTS_SUMMARY.md`](results/FINAL_RESULTS_SUMMARY.md)).*
 
 ---
 
-## 6. Kết quả thực nghiệm (PhoBERT trên dữ liệu tự nhiên)
+## 6. Kết quả thực nghiệm tổng hợp (Test gốc, $n = 6.393$)
+
+### So sánh nhanh Macro-F1: Baseline (TV2) vs PhoBERT (TV3)
+
+| Kịch bản | Loại | TF-IDF + LR | TF-IDF + LinearSVC | PhoBERT (CE) | PhoBERT (Focal Loss) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **A $\to$ A** | In-domain | 0.6853 | 0.6881 | **0.7915** | 0.7769 |
+| **B $\to$ B** | In-domain | 0.7580 | 0.7750 | 0.8493 | **0.8629** |
+| **A $\to$ B** | Cross-domain | 0.6877 | 0.6811 | 0.7541 | **0.8260** |
+| **B $\to$ A** | Cross-domain | 0.5735 | 0.5688 | **0.7425** | 0.7209 |
+
+### Chi tiết kết quả PhoBERT (Cross-Entropy vs Focal Loss)
 
 | Kịch bản | Loại | Hàm Loss | Macro-F1 | Accuracy | F1 (Negative) | F1 (Neutral) | F1 (Positive) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -154,10 +165,11 @@ python -m pytest tests/
 | **B $\to$ A** | Cross-domain | Focal Loss | 0.7209 | 85.81% | 0.8235 | 0.4179 | 0.9214 |
 
 ### Các phát hiện chính:
-1. **Hiệu quả của Focal Loss:** Cải thiện vượt bậc khả năng nhận diện lớp thiểu số **Neutral** ở kịch bản Cross-domain $A \to B$ (**+18.30%** F1-Neutral, từ `0.4239` $\to$ `0.6069`, kéo Macro-F1 từ `0.7541` lên `0.8260`) và $B \to B$ (`0.6412` $\to$ `0.6817`).
-2. **Bất đối xứng chuyển miền (Domain Asymmetry):** Chiều $A \to B$ (Sách $\to$ Nhà hàng) với Focal Loss đạt `0.8260` (vượt cả In-domain A), trong khi chiều $B \to A$ (Nhà hàng $\to$ Sách) bị sụt giảm ~10.7%–14.2% do chênh lệch độ dài câu (65 từ vs 36 từ) và từ vựng xuất bản/vận chuyển đặc thù (*màng co, cấn gáy, bookcare, shipper*).
+1. **PhoBERT vượt trội Baseline toàn diện:** Cao hơn mô hình TF-IDF tốt nhất từ **+8.79% đến +16.90% Macro-F1** ở cả 4 kịch bản, đồng thời giảm gần một nửa mức tụt hiệu năng ở $B \to A$ (Drop `0.1068` so với `0.1845–0.2062`).
+2. **Hiệu quả của Focal Loss:** Cải thiện vượt bậc khả năng nhận diện lớp thiểu số **Neutral** ở kịch bản Cross-domain $A \to B$ (**+18.30%** F1-Neutral, từ `0.4239` $\to$ `0.6069`, kéo Macro-F1 từ `0.7541` lên `0.8260`) và $B \to B$ (`0.6412` $\to$ `0.6817`).
+3. **Bất đối xứng chuyển miền (Domain Asymmetry):** Chiều $A \to B$ (Sách $\to$ Nhà hàng) chuyển giao cực tốt, trong khi chiều $B \to A$ (Nhà hàng $\to$ Sách) bị sụt giảm do chênh lệch độ dài câu (65 từ vs 36 từ) và từ vựng xuất bản/vận chuyển đặc thù (*màng co, cấn gáy, bookcare, shipper*).
 
-Chi tiết bảng phân tích lỗi và hình ảnh ma trận nhầm lẫn xem tại [`results/metrics/error_analysis.md`](results/metrics/error_analysis.md) và [`results/figures/phobert_confusion_matrices.png`](results/figures/phobert_confusion_matrices.png).
+Xem báo cáo tổng hợp thống nhất cả 3 thành viên tại [`results/FINAL_RESULTS_SUMMARY.md`](results/FINAL_RESULTS_SUMMARY.md), bảng CSV tại [`results/metrics/final_model_comparison.csv`](results/metrics/final_model_comparison.csv), biểu đồ so sánh tại [`results/figures/final_model_comparison.png`](results/figures/final_model_comparison.png), phân tích lỗi tại [`results/metrics/error_analysis.md`](results/metrics/error_analysis.md) và ma trận nhầm lẫn tại [`results/figures/phobert_confusion_matrices.png`](results/figures/phobert_confusion_matrices.png).
 
 ---
 
