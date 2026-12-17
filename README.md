@@ -9,10 +9,10 @@ Dự án nghiên cứu và xây dựng hệ thống phân loại cảm xúc văn
 
 ## 1. Mục tiêu & Điểm nổi bật
 
-* **Dữ liệu chuẩn hóa & Khử nhiễu nhãn (Gray-Zone Relabeling):** Sử dụng quy trình gán nhãn mù theo ngữ nghĩa văn bản cho hơn 52.000 mẫu "vùng xám" (rating mâu thuẫn với nội dung), được kiểm toán chéo với chuyên gia con người đạt độ đồng thuận **92.0%** (Miền A) và **82.0%** (Miền B).
-* **Tập trung vào Phân bố Tự nhiên (Natural Distribution):** Giữ nguyên phân bố thực tế (79.510 mẫu/miền) và giải quyết mất cân bằng lớp (lớp Neutral chỉ chiếm ~8.25%) bằng hàm mất mát **Focal Loss** thay vì cắt bỏ dữ liệu.
+* **Dữ liệu chuẩn hóa & Khử nhiễu nhãn (Gray-Zone Relabeling):** Sử dụng quy trình gán nhãn mù theo ngữ nghĩa văn bản cho các mẫu "vùng xám" (rating mâu thuẫn với nội dung), đạt độ đồng thuận kiểm toán **92.0%** (Miền A) và **82.0%** (Miền B) ở vòng audit chuẩn hóa, cùng kiểm chứng mù 100 mẫu bởi con người tại [`data/relabel/review_sample.csv`](data/relabel/review_sample.csv) đạt đồng thuận ban đầu **79.0%** ($\kappa = 0.6685$) và sau hậu kiểm **93.0%** ($\kappa = 0.8901$).
+* **Tập trung vào Phân bố Tự nhiên (Natural Distribution):** Giữ nguyên phân bố thực tế (**63.936 mẫu/miền**, tổng **127.872 mẫu**), trong đó lớp thiểu số **Neutral** chiếm **5.8%** (Miền A) và **8.2%** (Miền B), giải quyết bằng hàm mất mát **Focal Loss** thay vì cắt bỏ dữ liệu.
 * **Thực nghiệm In-Domain & Cross-Domain:** Đánh giá đầy đủ 4 kịch bản ($A \to A$, $B \to B$, $A \to B$, $B \to A$) bằng chỉ số chính **Macro-F1** và đo lường mức độ suy giảm hiệu năng (**Performance Drop**).
-* **Phân tích lỗi chuyên sâu (Error Analysis):** Tự động trích xuất và phân loại các trường hợp dự đoán sai theo 8 nhóm nguyên nhân ngôn ngữ học (từ vựng chuyên ngành, phủ định phức tạp, nghịch ngữ/sarcasm, xung đột khía cạnh, review ngắn...).
+* **Phân tích lỗi chuyên sâu (Error Analysis) & Báo cáo học thuật:** Tự động trích xuất và phân loại các trường hợp dự đoán sai theo 8 nhóm nguyên nhân ngôn ngữ học, kèm bộ báo cáo LaTeX hoàn chỉnh chuẩn Overleaf tại [`report/main.tex`](report/main.tex) và bản PDF biên dịch sẵn [`report/main.pdf`](report/main.pdf).
 
 ---
 
@@ -22,25 +22,37 @@ Dự án nghiên cứu và xây dựng hệ thống phân loại cảm xúc văn
 vi-cdsa/
 ├── data/
 │   ├── processed/
-│   │   ├── full/                  # Dữ liệu sạch phân bố tự nhiên (*.parquet) và stats.json
-│   │   ├── label_audit_A.csv      # 300 mẫu kiểm toán thủ công Miền A
-│   │   └── label_audit_B.csv      # 300 mẫu kiểm toán thủ công Miền B
-│   └── relabel/                   # Batch gán nhãn mù, kết quả AI và relabel_labels.csv
+│   │   ├── *.parquet              # Dữ liệu sạch phân bố tự nhiên (train/val/test) và stats.json
+│   │   ├── label_audit_A.csv      # Mẫu kiểm toán thủ công Miền A
+│   │   └── label_audit_B.csv      # Mẫu kiểm toán thủ công Miền B
+│   └── relabel/                   # Batch gán nhãn, relabel_labels.csv và review_sample.csv (100 mẫu)
 ├── docs/
 │   ├── PROJECT_SPEC.md            # Đặc tả kỹ thuật hệ thống chi tiết
+│   ├── labeling_rules.md          # Quy chuẩn & tiêu chí gán nhãn 3 lớp
 │   ├── relabel_prompt.md          # Prompt & tiêu chí gán nhãn vùng xám
 │   └── Kế Hoạch & Phân Chia Nhiệm Vụ Đề Tài Phân Tích Cảm Xúc.pdf
 ├── notebooks/
+│   ├── 01_eda.ipynb               # Notebook phân tích khám phá dữ liệu (EDA)
 │   └── 03_phobert_colab.ipynb     # Notebook chạy PhoBERT 1-click trên Google Colab GPU T4
+├── report/
+│   ├── figures/                   # Hình ảnh EDA, Baseline và PhoBERT cho báo cáo
+│   ├── sections/                  # Các chương LaTeX (01_introduction .. 06_conclusion)
+│   ├── main.tex                   # File chính biên dịch Overleaf (pdfLaTeX)
+│   ├── main.pdf                   # Bản PDF báo cáo đã biên dịch sẵn
+│   └── references.bib             # Danh mục tài liệu tham khảo BibTeX
 ├── results/
-│   ├── figures/                   # Biểu đồ Confusion Matrix (PNG)
-│   └── metrics/                   # Kết quả thực nghiệm (CSV, JSON) & bảng Error Analysis (MD, CSV)
+│   ├── confusion_matrix/          # Bảng CSV ma trận nhầm lẫn PhoBERT
+│   ├── figures/                   # Biểu đồ Confusion Matrix & so sánh mô hình (PNG)
+│   ├── metrics/                   # Kết quả thực nghiệm (CSV, JSON) & Error Analysis
+│   └── FINAL_RESULTS_SUMMARY.md   # Tổng hợp kết quả TV1, TV2, TV3 trên bản dfe212c
 ├── scripts/
+│   ├── build_final_summary.py     # Script tổng hợp & đối chiếu kết quả toàn nhóm
 │   ├── crawl_foody.py             # Script thu thập dữ liệu Foody
 │   ├── crawl_tiki_books.py        # Script thu thập dữ liệu Tiki Books
-│   ├── run_relabel_api.py         # Runner gọi API LLM gán nhãn vùng xám
+│   ├── extract_tiki_snapshot_books.py # Script trích xuất dữ liệu sách Tiki từ snapshot
+│   ├── generate_colab_notebook.py # Script tạo notebook Colab
 │   ├── run_phobert.py             # Script CLI huấn luyện & đánh giá PhoBERT
-│   └── generate_colab_notebook.py # Script tạo notebook Colab
+│   └── run_relabel_api.py         # Runner gọi API LLM gán nhãn vùng xám
 ├── src/
 │   ├── config.py                  # Cấu hình đường dẫn, random seed (42), ngưỡng lọc
 │   ├── text_norm.py               # Chuẩn hóa Unicode NFKC, teencode, giá tiền, emoji
@@ -175,5 +187,7 @@ Xem báo cáo tổng hợp thống nhất cả 3 thành viên tại [`results/FI
 
 ## 7. Tài liệu & Giấy phép
 
-* **Đặc tả hệ thống:** [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md)
+* **Báo cáo học thuật (Overleaf / PDF):** [`report/main.pdf`](report/main.pdf) và mã nguồn LaTeX [`report/main.tex`](report/main.tex)
+* **Tổng hợp kết quả thực nghiệm:** [`results/FINAL_RESULTS_SUMMARY.md`](results/FINAL_RESULTS_SUMMARY.md)
+* **Đặc tả hệ thống & Quy chuẩn gán nhãn:** [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md), [`docs/labeling_rules.md`](docs/labeling_rules.md), [`docs/relabel_prompt.md`](docs/relabel_prompt.md)
 * **Giấy phép:** Dự án được phân phối theo giấy phép MIT — xem chi tiết tại [`LICENSE`](LICENSE).
