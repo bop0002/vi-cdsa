@@ -2,11 +2,11 @@
 
 \section{Nguồn dữ liệu và quy trình gán lại nhãn vùng xám}
 
-Nghiên cứu sử dụng hai bộ dữ liệu đánh giá bằng tiếng Việt thuộc hai lĩnh vực khác biệt. Miền A đại diện cho thương mại điện tử, được tổng hợp từ dữ liệu bình luận sách trên nền tảng Tiki. Miền B đại diện cho dịch vụ ăn uống, được hợp nhất từ bộ dữ liệu Res1 có sẵn nhãn cảm xúc và dữ liệu bình luận nhà hàng thu thập bổ sung từ nền tảng Foody.
+Nghiên cứu sử dụng hai bộ dữ liệu đánh giá bằng tiếng Việt thuộc hai lĩnh vực khác biệt. Miền A đại diện cho thương mại điện tử, được tổng hợp từ dữ liệu bình luận sách trên nền tảng Tiki. Miền B đại diện cho dịch vụ ăn uống, được hợp nhất từ bộ dữ liệu Foody công khai có sẵn nhãn cảm xúc và dữ liệu bình luận nhà hàng thu thập bổ sung từ nền tảng Foody.
 
 Trong thiết kế ban đầu, nhãn của Miền A được ánh xạ trực tiếp từ số sao đánh giá (1--2 sao thành Tiêu cực, 3 sao thành Trung tính, 4--5 sao thành Tích cực), còn nhãn của Foody được chia theo thang điểm gốc. Tuy nhiên, khi tiến hành kiểm toán thủ công D3 trên 300 mẫu ngẫu nhiên ở mỗi miền (100 mẫu cho mỗi lớp), nhóm nhận thấy nhãn suy diễn từ số sao có độ tin cậy thấp ở khoảng điểm trung gian. Cụ thể, lớp Trung tính gốc chỉ đạt độ chính xác 29\% ở Miền A (phần lớn đánh giá 3 sao thực chất mang nội dung chê) và 58\% ở Miền B (nhiều mẫu mang nội dung khen kèm góp ý nhỏ), trong khi phần lớn đánh giá Trung tính thật ở Miền A lại nằm ở nhóm 4 sao. Nếu giữ nguyên nhãn thô, ngữ nghĩa của lớp Trung tính giữa hai miền sẽ trái ngược nhau và làm nhiễu kết quả đánh giá chuyển miền.
 
-Để xử lý tình trạng này, nhóm khoanh vùng tập dữ liệu không tin cậy gọi là vùng xám gồm toàn bộ bình luận 3 sao và 4 sao ở Miền A, cùng các bình luận nhãn Trung tính của Res1 và bình luận có điểm từ 3,0 đến 7,5 của Foody ở Miền B. Quy trình gán lại nhãn theo nội dung được triển khai theo bốn nguyên tắc kiểm soát chất lượng:
+Để xử lý tình trạng này, nhóm khoanh vùng tập dữ liệu không tin cậy gọi là vùng xám gồm toàn bộ bình luận 3 sao và 4 sao ở Miền A, cùng các bình luận nhãn Trung tính của bộ dữ liệu Foody có sẵn nhãn và bình luận có điểm từ 3,0 đến 7,5 của Foody ở Miền B. Quy trình gán lại nhãn theo nội dung được triển khai theo bốn nguyên tắc kiểm soát chất lượng:
 
 \begin{itemize}
   \item Gán nhãn mù: các lô dữ liệu xuất ra định dạng JSONL chỉ chứa mã định danh và văn bản thô, tách bỏ số sao và nhãn cũ nhằm tránh thiên kiến mỏ neo.
@@ -15,32 +15,31 @@ Trong thiết kế ban đầu, nhãn của Miền A được ánh xạ trực ti
   \item Đối chiếu với kiểm toán thủ công D3: so sánh quyết định giữ hay đổi nhãn của 52.537 dòng vùng xám đã gán lại (25.478 dòng Miền A và 27.059 dòng Miền B) trên các mẫu giao với tập kiểm toán D3 của con người. Kết quả đạt độ đồng thuận 92,0\% ở Miền A (103 trên 112 mẫu) và 82,0\% ở Miền B (82 trên 100 mẫu), đều vượt ngưỡng chấp nhận tối thiểu 80\% đề ra ban đầu.
 \end{itemize}
 
-Nhằm đánh giá trực tiếp mức độ khớp từng nhãn ba lớp giữa con người và mô hình gán nhãn trên các trường hợp mơ hồ, thành viên thực hiện quy trình kiểm định hai vòng trên tệp mẫu 100 dòng rút ngẫu nhiên từ vùng xám (50 mẫu Miền A và 50 mẫu Miền B). Ở lượt chấm mù độc lập ban đầu (không quan sát nhãn cũ hay giải trình của AI), tỷ lệ trùng khớp đạt 79,0\% (79 trên 100 mẫu) với hệ số Cohen's Kappa không trọng số $\kappa = 0{,}6685$ và Kappa trọng số tuyến tính $\kappa_w = 0{,}7217$, trong đó 20 trên 21 trường hợp bất đồng nằm ở ranh giới kề lớp Trung tính. Tiếp đó, thành viên tiến hành rà soát lại 21 mẫu bất đồng đối chiếu trực tiếp với bộ quy tắc (quy tắc câu kết luận và tính cả khâu giao hàng, đóng gói), tự hiệu chỉnh 14 trường hợp đọc lướt hoặc áp chưa chặt quy tắc và giữ nguyên 7 trường hợp còn khác biệt quan điểm ở vùng Trung tính. Kết quả sau rà soát tại Bảng~\ref{tab:relabel_human_qa} đạt tỷ lệ trùng khớp 93,0\% (93 trên 100 mẫu), Macro-F1 đạt 0,9270, $\kappa = 0{,}8901$ và $\kappa_w = 0{,}9148$ (Miền A đạt 92,0\% với $\kappa = 0{,}8795$; Miền B đạt 94,0\% với $\kappa = 0{,}8810$), không còn trường hợp nào đảo cực trực tiếp giữa Tiêu cực và Tích cực.
+Nhằm đánh giá trực tiếp chất lượng nhãn cuối cùng, nhóm rút 1.000 mẫu (500 mẫu Miền A và 500 mẫu Miền B) và chia cho ba người chấm độc lập (334, 333 và 333 mẫu, không chồng lấn), mỗi người gán nhãn mù ba lớp mà không quan sát nhãn của bộ dữ liệu hay của Gemini. Nhãn của người chấm được so với nhãn hiện tại của bộ dữ liệu bằng hệ số Cohen's Kappa không trọng số ($\kappa$) và Kappa trọng số tuyến tính ($\kappa_w$), khoảng tin cậy 95\% ước lượng bằng bootstrap 1.000 lần. Kết quả tại Bảng~\ref{tab:kappa_annotators} cho thấy tỷ lệ trùng khớp tổng thể đạt 88,5\% với $\kappa = 0{,}726$ (KTC 95\%: 0,682--0,764) và $\kappa_w = 0{,}833$, thuộc mức đồng thuận đáng kể (substantial); cả ba người chấm và hai miền đều có $\kappa$ trong khoảng 0,69--0,77. Do ba người chấm trên ba tập mẫu tách rời, nghiên cứu không tính được Kappa giữa từng cặp người chấm.
 
 \begin{table}[htbp]
   \centering
-  \caption{Kết quả kiểm định mù ba lớp giữa người chấm và AI trên 100 mẫu vùng xám.}
-  \label{tab:relabel_human_qa}
-  \resizebox{\textwidth}{!}{%
+  \caption{Độ đồng thuận giữa ba người chấm và nhãn bộ dữ liệu hiện tại trên 1.000 mẫu.}
+  \label{tab:kappa_annotators}
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{Giai đoạn và phạm vi} & \textbf{Số mẫu} & \textbf{Trùng khớp (\%)} & \textbf{Macro-F1} & \textbf{Cohen's Kappa ($\kappa$)} & \textbf{Weighted Kappa ($\kappa_w$)} \\
+    \textbf{Nhóm} & \textbf{Số mẫu} & \textbf{Trùng khớp (\%)} & \textbf{$\kappa$} & \textbf{KTC 95\% của $\kappa$} & \textbf{$\kappa_w$} \\
     \midrule
-    Lượt đầu -- Miền A (Sách)        & 50  & 72,0 (36/50)  & 0,7248 & 0,5803 & 0,6615 \\
-    Lượt đầu -- Miền B (Nhà hàng)    & 50  & 86,0 (43/50)  & 0,7930 & 0,7124 & 0,6951 \\
-    Lượt đầu -- Tổng hợp hai miền    & 100 & 79,0 (79/100) & 0,7852 & 0,6685 & 0,7217 \\
+    Người chấm 1      & 334 & 90,1 & 0,766 & 0,697--0,825 & 0,857 \\
+    Người chấm 2      & 333 & 87,1 & 0,689 & 0,609--0,764 & 0,813 \\
+    Người chấm 3      & 333 & 88,3 & 0,721 & 0,640--0,788 & 0,830 \\
     \midrule
-    Sau rà soát -- Miền A (Sách)     & 50  & 92,0 (46/50)  & 0,9223 & 0,8795 & 0,9089 \\
-    Sau rà soát -- Miền B (Nhà hàng) & 50  & 94,0 (47/50)  & 0,9550 & 0,8810 & 0,8915 \\
-    \textbf{Sau rà soát -- Tổng hợp} & \textbf{100} & \textbf{93,0 (93/100)} & \textbf{0,9270} & \textbf{0,8901} & \textbf{0,9148} \\
+    Miền A (Sách)     & 500 & 90,6 & 0,718 & 0,647--0,786 & 0,829 \\
+    Miền B (Nhà hàng) & 500 & 86,4 & 0,722 & 0,667--0,775 & 0,830 \\
+    \midrule
+    \textbf{Tổng hợp} & \textbf{1.000} & \textbf{88,5} & \textbf{0,726} & \textbf{0,682--0,764} & \textbf{0,833} \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabular}
 \end{table}
 
 \section{Tiền xử lý văn bản và chia tập chống rò rỉ}
 
-Để đảm bảo sự công bằng khi so sánh giữa các mô hình học máy truyền thống và PhoBERT, toàn bộ bình luận ở cả hai miền đi qua một đường ống chuẩn hóa văn bản thống nhất trước khi tách thành hai định dạng đầu vào. Văn bản thô được chuẩn hóa Unicode về dạng dựng sẵn NFKC, cắt bỏ các cụm tiêu đề tự động sinh từ số sao của hệ thống Tiki nhằm tránh rò rỉ nhãn trực tiếp vào văn bản, đưa về chữ thường, xóa đường dẫn URL và biểu tượng cảm xúc. Các ký tự kết thúc câu và xuống dòng được quy về dấu phẩy để tương thích với đặc trưng của tập dữ liệu nhà hàng Res1. Các từ viết tắt và từ lóng phổ biến được chuẩn hóa theo từ điển chung, trong đó chữ viết tắt đơn vị và từ phủ định được phân biệt theo ngữ cảnh số lượng và giá tiền.
+Để đảm bảo sự công bằng khi so sánh giữa các mô hình học máy truyền thống và PhoBERT, toàn bộ bình luận ở cả hai miền đi qua một đường ống chuẩn hóa văn bản thống nhất trước khi tách thành hai định dạng đầu vào. Văn bản thô được chuẩn hóa Unicode về dạng dựng sẵn NFKC, cắt bỏ các cụm tiêu đề tự động sinh từ số sao của hệ thống Tiki nhằm tránh rò rỉ nhãn trực tiếp vào văn bản, đưa về chữ thường, xóa đường dẫn URL và biểu tượng cảm xúc. Các ký tự kết thúc câu và xuống dòng được quy về dấu phẩy để tương thích với đặc trưng của tập dữ liệu nhà hàng Foody. Các từ viết tắt và từ lóng phổ biến được chuẩn hóa theo từ điển chung, trong đó chữ viết tắt đơn vị và từ phủ định được phân biệt theo ngữ cảnh số lượng và giá tiền.
 
 Sau khi chuẩn hóa, các bình luận có ít hơn 3 từ hoặc không chứa ký tự tiếng Việt có dấu bị loại bỏ. Dữ liệu tiếp tục trải qua bước khử trùng lặp nội miền theo văn bản đã chuẩn hóa (loại bỏ các nhóm văn bản trùng nhau nhưng xung đột nhãn) và khử trùng lặp chéo giữa Miền A và Miền B. Văn bản sạch sau đó được tách từ tiếng Việt bằng công cụ VnCoreNLP~\cite{vu2018vncorenlp} để liên kết các từ ghép bằng dấu gạch dưới, tạo ra cột đầu vào cho PhoBERT và phiên bản lược bỏ dấu phẩy cho bộ tách token của TF-IDF.
 

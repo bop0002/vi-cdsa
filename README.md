@@ -3,13 +3,13 @@
 Dự án nghiên cứu và xây dựng hệ thống phân loại cảm xúc văn bản tiếng Việt thành 3 lớp (**Negative**, **Neutral**, **Positive**) và đánh giá hiện tượng dịch chuyển miền dữ liệu (**Domain Shift**) khi chuyển giao mô hình giữa hai lĩnh vực khác biệt:
 
 * **Miền A (Domain A - E-commerce):** Đánh giá sách trên sàn thương mại điện tử (**Tiki Books**).
-* **Miền B (Domain B - F&B / Service):** Đánh giá nhà hàng, quán ăn (**Foody / Res1**).
+* **Miền B (Domain B - F&B / Service):** Đánh giá nhà hàng, quán ăn (**Foody**).
 
 ---
 
 ## 1. Mục tiêu & Điểm nổi bật
 
-* **Dữ liệu chuẩn hóa & Khử nhiễu nhãn (Gray-Zone Relabeling):** Sử dụng quy trình gán nhãn mù theo ngữ nghĩa văn bản cho các mẫu "vùng xám" (rating mâu thuẫn với nội dung), đạt độ đồng thuận kiểm toán **92.0%** (Miền A) và **82.0%** (Miền B) ở vòng audit chuẩn hóa, cùng kiểm chứng mù 100 mẫu bởi con người tại [`data/relabel/review_sample.csv`](data/relabel/review_sample.csv) đạt đồng thuận ban đầu **79.0%** ($\kappa = 0.6685$) và sau hậu kiểm **93.0%** ($\kappa = 0.8901$).
+* **Dữ liệu chuẩn hóa & Khử nhiễu nhãn (Gray-Zone Relabeling):** Sử dụng quy trình gán nhãn mù theo ngữ nghĩa văn bản cho các mẫu "vùng xám" (rating mâu thuẫn với nội dung), đạt độ đồng thuận kiểm toán **92.0%** (Miền A) và **82.0%** (Miền B) ở vòng audit chuẩn hóa, cùng kiểm định độ đồng thuận của **3 người chấm** trên **1.000 mẫu** ([`data/kappa/`](data/kappa/), mỗi người ~333 mẫu) so với nhãn dataset hiện tại: trùng khớp **88.5%**, Cohen's $\kappa = 0.726$, $\kappa_w = 0.833$ (chi tiết: [`results/metrics/kappa_report.csv`](results/metrics/kappa_report.csv)).
 * **Tập trung vào Phân bố Tự nhiên (Natural Distribution):** Giữ nguyên phân bố thực tế (**63.936 mẫu/miền**, tổng **127.872 mẫu**), trong đó lớp thiểu số **Neutral** chiếm **5.8%** (Miền A) và **8.2%** (Miền B), giải quyết bằng hàm mất mát **Focal Loss** thay vì cắt bỏ dữ liệu.
 * **Thực nghiệm In-Domain & Cross-Domain:** Đánh giá đầy đủ 4 kịch bản ($A \to A$, $B \to B$, $A \to B$, $B \to A$) bằng chỉ số chính **Macro-F1** và đo lường mức độ suy giảm hiệu năng (**Performance Drop**).
 * **Phân tích lỗi chuyên sâu (Error Analysis) & Báo cáo học thuật:** Tự động trích xuất và phân loại các trường hợp dự đoán sai theo 8 nhóm nguyên nhân ngôn ngữ học, kèm bộ báo cáo LaTeX hoàn chỉnh chuẩn Overleaf tại [`report/main.tex`](report/main.tex) và bản PDF biên dịch sẵn [`report/main.pdf`](report/main.pdf).
@@ -25,11 +25,11 @@ vi-cdsa/
 │   │   ├── *.parquet              # Dữ liệu sạch phân bố tự nhiên (train/val/test) và stats.json
 │   │   ├── label_audit_A.csv      # Mẫu kiểm toán thủ công Miền A
 │   │   └── label_audit_B.csv      # Mẫu kiểm toán thủ công Miền B
-│   └── relabel/                   # Batch gán nhãn, relabel_labels.csv và review_sample.csv (100 mẫu)
+│   ├── kappa/                     # 1.000 mẫu chấm tay của 3 người (annotator_*.csv) + nhãn Gemini
+│   └── relabel/                   # Batch gán nhãn vùng xám và relabel_labels.csv
 ├── docs/
 │   ├── PROJECT_SPEC.md            # Đặc tả kỹ thuật hệ thống chi tiết
-│   ├── labeling_rules.md          # Quy chuẩn & tiêu chí gán nhãn 3 lớp
-│   ├── relabel_prompt.md          # Prompt & tiêu chí gán nhãn vùng xám
+│   ├── labeling_bible.md          # Bible gán nhãn chung cho LLM (Gemini) và người chấm
 │   └── Kế Hoạch & Phân Chia Nhiệm Vụ Đề Tài Phân Tích Cảm Xúc.pdf
 ├── notebooks/
 │   ├── 01_eda.ipynb               # Notebook phân tích khám phá dữ liệu (EDA)
@@ -51,6 +51,7 @@ vi-cdsa/
 │   ├── crawl_tiki_books.py        # Script thu thập dữ liệu Tiki Books
 │   ├── extract_tiki_snapshot_books.py # Script trích xuất dữ liệu sách Tiki từ snapshot
 │   ├── generate_colab_notebook.py # Script tạo notebook Colab
+│   ├── kappa_annotators.py        # Tính Cohen's Kappa 3 người chấm → results/metrics/kappa_report.csv
 │   ├── run_phobert.py             # Script CLI huấn luyện & đánh giá PhoBERT
 │   └── run_relabel_api.py         # Runner gọi API LLM gán nhãn vùng xám
 ├── src/
@@ -189,5 +190,5 @@ Xem báo cáo tổng hợp thống nhất cả 3 thành viên tại [`results/FI
 
 * **Báo cáo học thuật (Overleaf / PDF):** [`report/main.pdf`](report/main.pdf) và mã nguồn LaTeX [`report/main.tex`](report/main.tex)
 * **Tổng hợp kết quả thực nghiệm:** [`results/FINAL_RESULTS_SUMMARY.md`](results/FINAL_RESULTS_SUMMARY.md)
-* **Đặc tả hệ thống & Quy chuẩn gán nhãn:** [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md), [`docs/labeling_rules.md`](docs/labeling_rules.md), [`docs/relabel_prompt.md`](docs/relabel_prompt.md)
+* **Đặc tả hệ thống & Quy chuẩn gán nhãn:** [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md), [`docs/labeling_bible.md`](docs/labeling_bible.md)
 * **Giấy phép:** Dự án được phân phối theo giấy phép MIT — xem chi tiết tại [`LICENSE`](LICENSE).

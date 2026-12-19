@@ -20,3 +20,6 @@ venv/
 *.bin
 *.onnx
 
+
+# local CSV dumps for viewing (regenerable, ~46 MB)
+data/export/

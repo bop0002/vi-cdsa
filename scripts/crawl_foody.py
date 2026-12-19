@@ -1,4 +1,4 @@
-"""Crawl extra restaurant reviews from Foody (same source as res1) into data/raw/foody/.
+"""Crawl extra restaurant reviews from Foody (same source as foody_ds) into data/raw/foody/.
 
 Lists places of each city, then fetches reviews of the places with the most reviews first
 until --target reviews are collected. Resumable: places already in reviews.jsonl are skipped.

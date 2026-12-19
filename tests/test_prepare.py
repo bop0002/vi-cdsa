@@ -8,7 +8,7 @@ def frame(ids, keys, label=2):
 
 
 def test_merge_extra_drops_exact_and_near_copies_keeps_base():
-    base = frame(["res1_1"], ["quán ăn ngon giá cả lại hợp lý vừa với túi tiền"])
+    base = frame(["foody_ds_1"], ["quán ăn ngon giá cả lại hợp lý vừa với túi tiền"])
     extra = frame(["foody_1", "foody_2", "foody_3", "foody_4"], [
         "quán ăn ngon giá cả lại hợp lý vừa với túi tiền",                # exact copy
         "quán ăn ngon giá cả lại hợp lý món nem nướng tại đây rất ngon",  # same first 8 words
@@ -16,7 +16,7 @@ def test_merge_extra_drops_exact_and_near_copies_keeps_base():
         "món này ở bên A rồi",                                             # in the other domain
     ])
     out = _merge_extra(base, extra, other_keys={"món này ở bên A rồi"})
-    assert list(out.id) == ["res1_1", "foody_3"]
+    assert list(out.id) == ["foody_ds_1", "foody_3"]
 
 
 def test_merge_extra_drops_rows_whose_id_is_in_base():

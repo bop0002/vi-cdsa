@@ -5,9 +5,9 @@ import pandas as pd
 
 from src.checks import LEFTOVER_TITLE
 from src.filters import add_text_columns, apply_row_filters, dedup_with_conflicts, remove_cross_overlap
-from src.io_sources import load_book, load_book_extra, load_foody, load_res1
+from src.io_sources import load_book, load_book_extra, load_foody, load_foody_ds
 
-LABEL_SOURCE = {"tiki_book": "rating", "res1": "dataset", "tiki_book_extra": "rating", "foody": "rating"}
+LABEL_SOURCE = {"tiki_book": "rating", "foody_ds": "dataset", "tiki_book_extra": "rating", "foody": "rating"}
 
 
 def _clean(df: pd.DataFrame, relabels: pd.DataFrame | None) -> pd.DataFrame:
@@ -19,7 +19,7 @@ def _clean(df: pd.DataFrame, relabels: pd.DataFrame | None) -> pd.DataFrame:
     return apply_row_filters(add_text_columns(df))
 
 
-NEAR_DUP_WORDS = 8  # res1 holds trimmed/edited copies of Foody reviews, so exact keys miss some duplicates
+NEAR_DUP_WORDS = 8  # foody_ds holds trimmed/edited copies of Foody reviews, so exact keys miss some duplicates
 
 
 def key_prefix(keys: pd.Series, n: int = NEAR_DUP_WORDS) -> pd.Series:
@@ -45,7 +45,7 @@ def clean_sources(relabels: pd.DataFrame | None = None,
     The original sources go through exactly the same steps as before, so their splits do not move;
     the extra train-only sources (orig_split="train_extra") are cleaned on their own and appended last.
     """
-    a, b = load_book(), load_res1()
+    a, b = load_book(), load_foody_ds()
     step("load", a, b)
     a, b = _clean(a, relabels), _clean(b, relabels)
     step("relabel+row_filters", a, b)

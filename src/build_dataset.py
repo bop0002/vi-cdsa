@@ -4,7 +4,7 @@
 
 Each domain keeps its own (natural) class ratio and is re-split 80/10/10 by product/restaurant; the larger
 domain is sampled down so A and B have the same size in every split.
-A = original Tiki only (the Tiki crawl kept only 1–4★, which would skew A's ratio), B = res1 + Foody.
+A = original Tiki only (the Tiki crawl kept only 1–4★, which would skew A's ratio), B = foody_ds (labelled Foody dataset) + Foody crawl.
 """
 import argparse
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.checks import run_checks
-from src.config import OUTPUT_COLUMNS, PROCESSED, SEED
+from src.config import OUTPUT_COLUMNS, OUTPUT_SOURCE, PROCESSED, SEED
 from src.prepare import clean_sources
 from src.relabel import RELABEL_FILE, drop_unannotated_gray
 from src.segment import segment, to_ml
@@ -87,7 +87,7 @@ def build(out_dir: Path = PROCESSED) -> int:
         log["splits"][name] = describe(df)
     if not errors:
         for name, df in frames.items():
-            df[OUTPUT_COLUMNS].to_parquet(out_dir / f"{name}.parquet", index=False)
+            df[OUTPUT_COLUMNS].replace({"source": OUTPUT_SOURCE}).to_parquet(out_dir / f"{name}.parquet", index=False)
         for d in "AB":
             audit = pd.concat([frames[f"{d}_train"], frames[f"{d}_val"], frames[f"{d}_test"]])
             sample = (audit.groupby("label", group_keys=False).sample(n=100, random_state=SEED)

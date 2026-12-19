@@ -12,7 +12,7 @@ Ngoài thách thức về dịch chuyển miền, bài toán phân tích cảm x
 
 Bài toán đặt ra trong nghiên cứu này là xây dựng và đánh giá hệ thống phân loại cảm xúc văn bản đánh giá tiếng Việt theo kịch bản cùng miền và khác miền. Cho một câu đánh giá đầu vào $x$ bằng tiếng Việt thuộc miền dữ liệu nguồn $\mathcal{D}_S$ hoặc miền đích $\mathcal{D}_T$, mô hình cần ánh xạ văn bản thành nhãn rời rạc $y \in \{0, 1, 2\}$, trong đó nhãn $0$ biểu thị cảm xúc Tiêu cực, nhãn $1$ biểu thị cảm xúc Trung tính và nhãn $2$ biểu thị cảm xúc Tích cực.
 
-Hệ thống được khảo sát trên hai miền độc lập là Miền A (đánh giá sách trên sàn thương mại điện tử Tiki) và Miền B (đánh giá nhà hàng, quán ăn từ bộ dữ liệu Res1 và Foody). Quá trình đánh giá tuân theo ma trận bốn kịch bản gồm hai kịch bản cùng miền ($\text{A} \to \text{A}$, $\text{B} \to \text{B}$) làm mốc cơ sở và hai kịch bản khác miền ($\text{A} \to \text{B}$, $\text{B} \to \text{A}$) nhằm đo lường khả năng tổng quát hóa của mô hình khi chuyển miền không giám sát.
+Hệ thống được khảo sát trên hai miền độc lập là Miền A (đánh giá sách trên sàn thương mại điện tử Tiki) và Miền B (đánh giá nhà hàng, quán ăn từ Foody). Quá trình đánh giá tuân theo ma trận bốn kịch bản gồm hai kịch bản cùng miền ($\text{A} \to \text{A}$, $\text{B} \to \text{B}$) làm mốc cơ sở và hai kịch bản khác miền ($\text{A} \to \text{B}$, $\text{B} \to \text{A}$) nhằm đo lường khả năng tổng quát hóa của mô hình khi chuyển miền không giám sát.
 
 \section{Mục tiêu và câu hỏi nghiên cứu}
 

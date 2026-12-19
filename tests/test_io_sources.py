@@ -1,7 +1,7 @@
 import pandas as pd
 import json
 
-from src.io_sources import (foody_is_gray, foody_label, load_book, load_book_extra, load_foody, load_res1,
+from src.io_sources import (foody_is_gray, foody_label, load_book, load_book_extra, load_foody, load_foody_ds,
                             rating_to_label)
 
 
@@ -29,12 +29,12 @@ def test_load_book_maps_schema_and_drops_empty(tmp_path):
     assert df.orig_split.isna().all()
 
 
-def test_load_res1_remaps_labels_and_splits(tmp_path):
+def test_load_foody_ds_remaps_labels_and_splits(tmp_path):
     for f, split in [("train", "train"), ("validation", "val"), ("test", "test")]:
         pd.DataFrame({"review_id": [1, 2, 3], "review": ["a b c"] * 3, "label": [0, 1, 2]}) \
             .assign(review_id=lambda x: x.review_id + {"train": 0, "val": 10, "test": 20}[split]) \
             .to_parquet(tmp_path / f"{f}-00000-of-00001.parquet")
-    df = load_res1(tmp_path)
+    df = load_foody_ds(tmp_path)
     assert len(df) == 9
     assert list(df[df.orig_split == "train"].label) == [0, 2, 1]
     assert set(df.orig_split) == {"train", "val", "test"}

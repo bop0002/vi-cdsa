@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import RAW, RES1_LABEL_MAP
+from src.config import RAW, FOODY_DS_LABEL_MAP
 
-RES1_FILES = {
+FOODY_DS_FILES = {
     "train": "train-00000-of-00001.parquet",
     "val": "validation-00000-of-00001.parquet",
     "test": "test-00000-of-00001.parquet",
 }
 
 
-# Extra train-only data (2026-10-20): more Tiki book reviews (A) and Foody reviews (B, same site as res1).
+# Extra train-only data (2026-10-20): more Tiki book reviews (A) and Foody reviews (B, same site as foody_ds).
 EXTRA_SPLIT = "train_extra"
 TIKI_BOOKS_DIR = RAW / "tiki_books"
 FOODY_FILE = RAW / "foody" / "reviews.jsonl"
@@ -96,17 +96,17 @@ def load_foody(path: Path = FOODY_FILE) -> pd.DataFrame:
     return out.drop_duplicates("id").reset_index(drop=True)
 
 
-def load_res1(d: Path = RAW / "res1") -> pd.DataFrame:
-    parts = [pd.read_parquet(Path(d) / f).assign(orig_split=s) for s, f in RES1_FILES.items()]
+def load_foody_ds(d: Path = RAW / "foody_ds") -> pd.DataFrame:
+    parts = [pd.read_parquet(Path(d) / f).assign(orig_split=s) for s, f in FOODY_DS_FILES.items()]
     df = pd.concat(parts, ignore_index=True)
-    ids = "res1_" + df["review_id"].astype(str)
+    ids = "foody_ds_" + df["review_id"].astype(str)
     out = pd.DataFrame({
         "id": ids,
         "domain": "B",
-        "source": "res1",
+        "source": "foody_ds",
         "group_id": ids,
         "rating": -1,
-        "label": df["label"].map(RES1_LABEL_MAP).astype(int),
+        "label": df["label"].map(FOODY_DS_LABEL_MAP).astype(int),
         "text_raw": df["review"].astype(str),
         "orig_split": df["orig_split"],
     })

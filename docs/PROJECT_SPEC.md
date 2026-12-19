@@ -7,7 +7,7 @@
 
 Hệ thống được thiết kế để phân loại cảm xúc văn bản tiếng Việt thành 3 lớp (`0: Negative`, `1: Neutral`, `2: Positive`) và đánh giá hiện tượng trôi dạt miền dữ liệu (**Domain Shift**) khi chuyển giao mô hình giữa hai lĩnh vực có đặc thù ngôn ngữ khác biệt:
 - **Miền A (Source/Target):** Đánh giá Sách trên sàn Thương mại Điện tử (Tiki Books).
-- **Miền B (Source/Target):** Đánh giá Dịch vụ Ăn uống / Nhà hàng (Foody & Res1).
+- **Miền B (Source/Target):** Đánh giá Dịch vụ Ăn uống / Nhà hàng (Foody).
 
 ---
 
@@ -47,10 +47,9 @@ vi-cdsa/
 ### 3.1. Schema chuẩn của mỗi mẫu dữ liệu (`*.parquet`)
 | Trường dữ liệu | Kiểu | Mô tả chi tiết |
 |---|---|---|
-| `id` | `str` | Mã định danh duy nhất (`tiki_<id>` hoặc `res1_<id>`) |
+| `id` | `str` | Mã định danh duy nhất (`tiki_<id>`, `foody_ds_<id>` hoặc `foody_<id>`) |
 | `domain` | `str` | `A` (Sách) hoặc `B` (Nhà hàng) |
-| `source` | `str` | Nguồn thu thập (`tiki_book`, `tiki_book_extra`, `res1`, `foody`) |
-| `group_id` | `str` | Nhóm sản phẩm/địa điểm dùng để chia tập chống rò rỉ (leakage) |
+| `source` | `str` | Nguồn thu thập (`tiki_book` cho A, `foody` cho B — gồm bộ dữ liệu Foody có sẵn nhãn và phần tự crawl) |
 | `rating` | `float` | Điểm đánh giá gốc (1-5 sao hoặc 1-10 điểm) |
 | `label` | `int` | Nhãn cảm xúc chuẩn hóa: `0: Negative`, `1: Neutral`, `2: Positive` |
 | `label_source` | `str` | Nguồn gán nhãn: `rating` (từ sao), `dataset` (gốc), `content` (AI gán lại theo nội dung) |
@@ -86,7 +85,7 @@ Hệ thống thiết lập **5 quy chuẩn kiểm định nghiêm ngặt** để
    - Toàn bộ 52.537 dòng thuộc "vùng xám" được trích xuất thành các batch JSONL chỉ gồm `{"id", "text"}`.
    - **Tuyệt đối không gửi số sao rating hoặc nhãn cũ** sang LLM để tránh mô hình bị thiên kiến mỏ neo (Anchor Bias).
 2. **Quy chuẩn Ràng buộc Prompt & Heuristics:**
-   - Sử dụng [`docs/relabel_prompt.md`](relabel_prompt.md) với định nghĩa ranh giới nhãn rõ ràng:
+   - Sử dụng [`docs/labeling_bible.md`](labeling_bible.md) (thay cho `relabel_prompt.md` cũ, vẫn còn trong lịch sử git — prompt đã dùng cho 264 batch vùng xám) với định nghĩa ranh giới nhãn rõ ràng:
      - `0 (Negative)`: Chủ yếu chê/phàn nàn (kể cả chỉ chê đóng gói, shipper, sách rách, phục vụ kém).
      - `1 (Neutral)`: Khen chê cân bằng (*"ổn nhưng..."*), cảm xúc nhạt (*"bình thường, cũng được"*), hoặc chưa trải nghiệm (*"chưa đọc nên chưa biết"*).
      - `2 (Positive)`: Chủ yếu khen, hài lòng (khen lớn, chê nhỏ nhặt kết luận vẫn tốt).

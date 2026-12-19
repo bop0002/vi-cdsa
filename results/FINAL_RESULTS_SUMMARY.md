@@ -1,7 +1,7 @@
 # BÁO CÁO TỔNG HỢP KẾT QUẢ THỰC NGHIỆM THỐNG NHẤT (`vi-cdsa`)
 
 > **Phiên bản dữ liệu thống nhất:** Commit `dfe212c` (`data/natural-data`) — Đã kiểm chứng khớp **100% SHA-256** trên toàn bộ các tập `train`, `val`, `test` giữa Thành viên 2 (Baseline ML) và Thành viên 3 (PhoBERT).  
-> **Miền dữ liệu:** Miền A (Sách — Tiki Books) & Miền B (Nhà hàng — Foody / Res1).  
+> **Miền dữ liệu:** Miền A (Sách — Tiki Books) & Miền B (Nhà hàng — Foody).  
 > **Phân bố thử nghiệm chính:** Dữ liệu tự nhiên (Natural Distribution, tập Test gốc $n = 6.393$ mẫu/miền).
 
 ---
@@ -14,7 +14,7 @@ Nguồn dữ liệu sạch được lưu tại `data/processed/*.parquet` (tổn
 | Miền | Pool sau lọc trùng | Train (80%) | Validation (10%) | Test (10%) | Tổng sử dụng |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **A (Tiki Books)** | 64.744 | 51.150 | 6.393 | 6.393 | **63.936** |
-| **B (Foody / Res1)** | 81.543 | 51.150 | 6.393 | 6.393 | **63.936** |
+| **B (Foody)** | 81.543 | 51.150 | 6.393 | 6.393 | **63.936** |
 
 ### 1.2. Phân bố nhãn tự nhiên & Độ dài văn bản
 Theo [`results/metrics/eda_label_distribution.csv`](metrics/eda_label_distribution.csv) và [`results/metrics/eda_length_stats.csv`](metrics/eda_length_stats.csv):

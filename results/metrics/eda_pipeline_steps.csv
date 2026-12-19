@@ -1,6 +1,6 @@
 ﻿step,domain,n,negative %,neutral %,positive %,ghi chú
-load,A,76536,6.6,5.1,88.3,"Nguồn gốc: Tiki book CSV (A), res1 (B)"
-load,B,32713,19.0,20.4,60.6,"Nguồn gốc: Tiki book CSV (A), res1 (B)"
+load,A,76536,6.6,5.1,88.3,"Nguồn gốc: Tiki book CSV (A), Foody (B)"
+load,B,32713,19.0,20.4,60.6,"Nguồn gốc: Tiki book CSV (A), Foody (B)"
 relabel+row_filters,A,70799,13.3,5.5,81.1,Gán lại nhãn vùng xám theo nội dung + lọc review < 3 từ / rỗng
 relabel+row_filters,B,32508,20.9,8.6,70.4,Gán lại nhãn vùng xám theo nội dung + lọc review < 3 từ / rỗng
 dedup,A,64750,14.1,5.8,80.1,Bỏ trùng lặp trong từng miền

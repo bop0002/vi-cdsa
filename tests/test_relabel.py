@@ -9,7 +9,7 @@ from src.relabel import (apply_relabels, export_batches, merge_results, next_wav
 
 def pool():
     return pd.DataFrame({
-        "id": ["tiki_1", "tiki_2", "tiki_3", "res1_1", "res1_2"],
+        "id": ["tiki_1", "tiki_2", "tiki_3", "foody_ds_1", "foody_ds_2"],
         "domain": ["A", "A", "A", "B", "B"],
         "rating": [3, 4, 5, -1, -1],
         "label": [1, 2, 2, 1, 2],
@@ -26,7 +26,7 @@ def write_results(results_dir, batch, rows):
 def test_select_gray_takes_a_3_4_star_and_b_neutral():
     a = pool()[lambda d: d.domain == "A"]
     b = pool()[lambda d: d.domain == "B"]
-    assert list(select_gray(a, b).id) == ["tiki_1", "tiki_2", "res1_1"]
+    assert list(select_gray(a, b).id) == ["tiki_1", "tiki_2", "foody_ds_1"]
 
 
 def test_select_gray_foody_uses_score_range():
@@ -70,7 +70,7 @@ def test_validate_and_merge_happy_path(tmp_path):
     export_batches(gray, tmp_path / "batches", batch_size=2)
     write_results(tmp_path / "results", "A_000.jsonl",
                   [{"id": "tiki_1", "label": 0, "note": "chê"}, {"id": "tiki_2", "label": 1, "note": "lẫn lộn"}])
-    write_results(tmp_path / "results", "B_000.jsonl", [{"id": "res1_1", "label": 1, "note": "tạm"}])
+    write_results(tmp_path / "results", "B_000.jsonl", [{"id": "foody_ds_1", "label": 1, "note": "tạm"}])
     assert validate_results(tmp_path / "batches", tmp_path / "results") == []
     merged = merge_results(gray, tmp_path / "results")
     assert list(merged.columns) == ["id", "domain", "orig_label", "new_label", "note"]
@@ -79,11 +79,11 @@ def test_validate_and_merge_happy_path(tmp_path):
 
 def test_apply_relabels_sets_label_and_source():
     df = pool().assign(label_source=["rating"] * 3 + ["dataset"] * 2)
-    rel = pd.DataFrame({"id": ["tiki_1", "res1_1"], "new_label": [0, 1]})
+    rel = pd.DataFrame({"id": ["tiki_1", "foody_ds_1"], "new_label": [0, 1]})
     out = apply_relabels(df, rel)
     assert out.set_index("id").loc["tiki_1", "label"] == 0
     assert out.set_index("id").label_source.to_dict() == {
-        "tiki_1": "content", "tiki_2": "rating", "tiki_3": "rating", "res1_1": "content", "res1_2": "dataset"}
+        "tiki_1": "content", "tiki_2": "rating", "tiki_3": "rating", "foody_ds_1": "content", "foody_ds_2": "dataset"}
 
 
 def test_apply_relabels_drops_spam():
@@ -112,6 +112,6 @@ def test_qa_against_audit_agreement():
 def test_validate_partial_skips_missing_files(tmp_path):
     gray = select_gray(pool()[lambda d: d.domain == "A"], pool()[lambda d: d.domain == "B"])
     export_batches(gray, tmp_path / "batches", batch_size=2)
-    write_results(tmp_path / "results", "B_000.jsonl", [{"id": "res1_1", "label": 1, "note": "tạm"}])
+    write_results(tmp_path / "results", "B_000.jsonl", [{"id": "foody_ds_1", "label": 1, "note": "tạm"}])
     assert validate_results(tmp_path / "batches", tmp_path / "results", partial=True) == []
     assert validate_results(tmp_path / "batches", tmp_path / "results") == ["A_000.jsonl: missing result file"]

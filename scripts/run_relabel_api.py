@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BATCH_DIR = ROOT / "data" / "relabel" / "batches"
 RESULT_DIR = ROOT / "data" / "relabel" / "results"
-PROMPT = (ROOT / "docs" / "relabel_prompt.md").read_text(encoding="utf-8")
+PROMPT = (ROOT / "docs" / "labeling_bible.md").read_text(encoding="utf-8")
 CHUNK = 50  # items per request; small chunks keep cheap models from truncating or skipping lines
 
 
@@ -79,7 +79,11 @@ def main() -> int:
     parser.add_argument("--only", nargs="*", help="batch names without .jsonl, e.g. A_000 B_000")
     parser.add_argument("--workers", type=int, default=4, help="batches annotated in parallel (mind API rate limits)")
     parser.add_argument("--chunk", type=int, default=CHUNK, help="reviews per API request")
+    parser.add_argument("--dir", type=Path, help="folder holding batches/ and results/ (default: data/relabel)")
     args = parser.parse_args()
+    global BATCH_DIR, RESULT_DIR
+    if args.dir:
+        BATCH_DIR, RESULT_DIR = args.dir / "batches", args.dir / "results"
     client = OpenAI(api_key=os.environ["RELABEL_API_KEY"], base_url=os.environ.get("RELABEL_BASE_URL"))
     model = os.environ["RELABEL_MODEL"]
     RESULT_DIR.mkdir(parents=True, exist_ok=True)

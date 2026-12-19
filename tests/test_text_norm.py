@@ -60,7 +60,7 @@ def test_clean_text_full_pipeline():
     assert clean_text("Cực kì hài lòng. SP đẹp lắm ko chê đc 👍") == "sản phẩm đẹp lắm không chê được"
 
 
-def test_normalize_is_idempotent_on_res1_style():
+def test_normalize_is_idempotent_on_foody_ds_style():
     s = "mình rất thích nước dùng ở đây, món trộn ăn không hợp lắm, quán sạch sẽ"
     assert normalize_format(s) == s
 

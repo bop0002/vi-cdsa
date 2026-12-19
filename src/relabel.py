@@ -4,7 +4,7 @@ Usage:
     python -X utf8 -m src.relabel export     # write blind batches to data/relabel/batches/
     python -X utf8 -m src.relabel validate   # check data/relabel/results/ against the batches
     python -X utf8 -m src.relabel merge      # write data/relabel/relabel_labels.csv
-    python -X utf8 -m src.relabel qa         # agreement with the D3 audit + 100-row review sample
+    python -X utf8 -m src.relabel qa         # agreement with the D3 audit
 """
 import argparse
 import json
@@ -13,14 +13,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import PROCESSED, ROOT, SEED
+from src.config import PROCESSED, ROOT
 from src.io_sources import foody_is_gray
 
 RELABEL_DIR = ROOT / "data" / "relabel"
 BATCH_DIR = RELABEL_DIR / "batches"
 RESULT_DIR = RELABEL_DIR / "results"
 RELABEL_FILE = RELABEL_DIR / "relabel_labels.csv"
-REVIEW_SAMPLE = RELABEL_DIR / "review_sample.csv"
 BATCH_SIZE = 200
 
 
@@ -29,12 +28,12 @@ def _gray_a(a: pd.DataFrame) -> pd.Series:
 
 
 def _gray_b(b: pd.DataFrame) -> pd.Series:
-    src = b["source"] if "source" in b else pd.Series("res1", index=b.index)
-    return ((src == "res1") & (b["label"] == 1)) | ((src == "foody") & b["rating"].map(foody_is_gray))
+    src = b["source"] if "source" in b else pd.Series("foody_ds", index=b.index)
+    return ((src == "foody_ds") & (b["label"] == 1)) | ((src == "foody") & b["rating"].map(foody_is_gray))
 
 
 def select_gray(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
-    """Rows whose original label is unreliable per D3: A rated 3★ or 4★, B labelled Neutral (res1)
+    """Rows whose original label is unreliable per D3: A rated 3★ or 4★, B labelled Neutral (foody_ds)
     or scored in Foody's ambiguous 3.0–7.5 range."""
     return pd.concat([a[_gray_a(a)], b[_gray_b(b)]]).reset_index(drop=True)
 
@@ -205,11 +204,6 @@ def main(argv=None) -> int:
         for d in "AB":
             audit = pd.read_csv(PROCESSED / f"label_audit_{d}.csv", encoding="utf-8-sig")
             print(f"{d}: agreement with D3 audit {qa_against_audit(merged[merged['domain'] == d], audit)}")
-        texts = gray.set_index("id")["text_raw"]
-        sample = (pd.concat([g.sample(n=min(50, len(g)), random_state=SEED) for _, g in merged.groupby("domain")])
-                  .assign(text=lambda d: d["id"].map(texts), human_label=""))
-        sample.to_csv(REVIEW_SAMPLE, index=False, encoding="utf-8-sig")
-        print(f"review sample ({len(sample)} rows, fill human_label 0/1/2): {REVIEW_SAMPLE}")
         return 0
     return 2
 
