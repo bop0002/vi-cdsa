@@ -23,3 +23,12 @@ venv/
 
 # local CSV dumps for viewing (regenerable, ~46 MB)
 data/export/
+
+# LaTeX build artifacts
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.lof
+report/*.lot
+report/*.out
+report/*.toc
