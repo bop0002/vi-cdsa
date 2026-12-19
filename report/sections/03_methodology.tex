@@ -15,24 +15,24 @@ Trong thiết kế ban đầu, nhãn của Miền A được ánh xạ trực ti
   \item Đối chiếu với kiểm toán thủ công D3: so sánh quyết định giữ hay đổi nhãn của 52.537 dòng vùng xám đã gán lại (25.478 dòng Miền A và 27.059 dòng Miền B) trên các mẫu giao với tập kiểm toán D3 của con người. Kết quả đạt độ đồng thuận 92,0\% ở Miền A (103 trên 112 mẫu) và 82,0\% ở Miền B (82 trên 100 mẫu), đều vượt ngưỡng chấp nhận tối thiểu 80\% đề ra ban đầu.
 \end{itemize}
 
-Nhằm đánh giá trực tiếp chất lượng nhãn cuối cùng, nhóm rút 1.000 mẫu (500 mẫu Miền A và 500 mẫu Miền B) và chia cho ba người chấm độc lập (334, 333 và 333 mẫu, không chồng lấn), mỗi người gán nhãn mù ba lớp mà không quan sát nhãn của bộ dữ liệu hay của Gemini. Nhãn của người chấm được so với nhãn hiện tại của bộ dữ liệu bằng hệ số Cohen's Kappa không trọng số ($\kappa$) và Kappa trọng số tuyến tính ($\kappa_w$), khoảng tin cậy 95\% ước lượng bằng bootstrap 1.000 lần. Kết quả tại Bảng~\ref{tab:kappa_annotators} cho thấy tỷ lệ trùng khớp tổng thể đạt 88,5\% với $\kappa = 0{,}726$ (KTC 95\%: 0,682--0,764) và $\kappa_w = 0{,}833$, thuộc mức đồng thuận đáng kể (substantial); cả ba người chấm và hai miền đều có $\kappa$ trong khoảng 0,69--0,77. Do ba người chấm trên ba tập mẫu tách rời, nghiên cứu không tính được Kappa giữa từng cặp người chấm.
+Theo khuyến nghị kiểm chứng nhãn do mô hình ngôn ngữ lớn (LLM) sinh ra bằng một tập mẫu do con người gán nhãn~\cite{pangakis2023automated,pangakis2025keeping}, nhóm rút ngẫu nhiên 1.000 mẫu (500 mẫu mỗi miền) và chia cho ba người chấm, mỗi người khoảng 333 mẫu không trùng nhau. Người chấm gán nhãn mù theo cùng bộ quy tắc, không được xem nhãn của bộ dữ liệu hay của LLM. Như Bảng~\ref{tab:kappa_annotators}, nhãn của người chấm trùng với nhãn bộ dữ liệu ở 88,5\% số mẫu, tương ứng hệ số Cohen's Kappa $\kappa = 0{,}726$, thuộc mức đồng thuận đáng kể; kết quả ổn định giữa ba người chấm và hai miền ($\kappa$ từ 0,69 đến 0,77). Mức đồng thuận này cho phép sử dụng nhãn do LLM gán làm dữ liệu huấn luyện, tương tự kết quả của Pangakis và Wolken~\cite{pangakis2024knowledge} khi mô hình phân loại học từ nhãn LLM đạt hiệu năng gần tương đương học từ nhãn người.
 
 \begin{table}[htbp]
   \centering
   \caption{Độ đồng thuận giữa ba người chấm và nhãn bộ dữ liệu hiện tại trên 1.000 mẫu.}
   \label{tab:kappa_annotators}
-  \begin{tabular}{lccccc}
+  \begin{tabular}{lccc}
     \toprule
-    \textbf{Nhóm} & \textbf{Số mẫu} & \textbf{Trùng khớp (\%)} & \textbf{$\kappa$} & \textbf{KTC 95\% của $\kappa$} & \textbf{$\kappa_w$} \\
+    \textbf{Nhóm} & \textbf{Số mẫu} & \textbf{Trùng khớp (\%)} & \textbf{$\kappa$} \\
     \midrule
-    Người chấm 1      & 334 & 90,1 & 0,766 & 0,697--0,825 & 0,857 \\
-    Người chấm 2      & 333 & 87,1 & 0,689 & 0,609--0,764 & 0,813 \\
-    Người chấm 3      & 333 & 88,3 & 0,721 & 0,640--0,788 & 0,830 \\
+    Người chấm 1      & 334 & 90,1 & 0,766 \\
+    Người chấm 2      & 333 & 87,1 & 0,689 \\
+    Người chấm 3      & 333 & 88,3 & 0,721 \\
     \midrule
-    Miền A (Sách)     & 500 & 90,6 & 0,718 & 0,647--0,786 & 0,829 \\
-    Miền B (Nhà hàng) & 500 & 86,4 & 0,722 & 0,667--0,775 & 0,830 \\
+    Miền A (Sách)     & 500 & 90,6 & 0,718 \\
+    Miền B (Nhà hàng) & 500 & 86,4 & 0,722 \\
     \midrule
-    \textbf{Tổng hợp} & \textbf{1.000} & \textbf{88,5} & \textbf{0,726} & \textbf{0,682--0,764} & \textbf{0,833} \\
+    \textbf{Tổng hợp} & \textbf{1.000} & \textbf{88,5} & \textbf{0,726} \\
     \bottomrule
   \end{tabular}
 \end{table}
