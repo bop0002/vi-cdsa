@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import cohen_kappa_score as ck
 
-ds = pd.read_csv("data/export/dataset_full.csv", usecols=["id", "domain", "label"])
+PARQUET_SPLITS = [f"data/processed/{dom}_{sp}.parquet" for dom in ("A", "B") for sp in ("train", "val", "test")]
+ds = pd.concat([pd.read_parquet(p, columns=["id", "domain", "label"]) for p in PARQUET_SPLITS], ignore_index=True)
 gem = pd.concat([pd.read_json(f, lines=True) for f in sorted(glob.glob("data/kappa/results/*.jsonl"))])
 gem = gem[["id", "label"]].rename(columns={"label": "gemini"})
 human = pd.concat([pd.read_csv(f"data/kappa/annotator_{i}.csv").assign(annotator=i) for i in (1, 2, 3)])
